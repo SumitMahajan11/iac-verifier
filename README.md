@@ -9,8 +9,10 @@ Static IaC verifier using Z3 for SMT-based reachability proofs on Terraform infr
 
 ---
 
-## Current Status: Phase 6 Complete — Auto-Repair Engine & Proof Certification
 
+## Current Status: Fully Verified — 215 Tests Passing, 1.0 Precision/Recall (AWS + Azure)
+
+All three planned tiers are complete: Tier 1 (benchmark + privilege-escalation reachability), Tier 2 (auto-repair + proof certificates), Tier 3 (incremental/compositional verification + Kubernetes ValidatingAdmissionWebhook). GCP support is intentionally paused at parser-scaffolding only (no Z3 encoder logic) per a documented ADR — Azure support was prioritized to completion first.
 ### Core Architecture
 
 1. **Parser & Graph Engine (`parser/`)**:
@@ -61,7 +63,8 @@ Static IaC verifier using Z3 for SMT-based reachability proofs on Terraform infr
 
 ## Verification & Testing
 
-* Full test suite: **103 passing tests** (`.\.venv\Scripts\python -m pytest -v`).
+* Full test suite: **215 passing tests** (`.\.venv\Scripts\python -m pytest -v`).
+* Note: `.iac_cache/` is content-hash-keyed, not code-version-keyed — wipe it before trusting a benchmark re-run after any verification/encoding change (a fix can otherwise appear not to have taken effect due to a stale cached verdict).
 * Golden Terraform fixtures for SG over-exposure, adjacent CIDRs, IAM wildcard permissions, Deny narrowing, JSON unwrapping, direct privilege escalation, chained escalation, safe isolated graphs, realistic 3+ hop adversarial chains with blocked hops, unresolvable trust references, multi-rule vulnerability deletion, and deterministic minimal fix selection.
 
 ---
