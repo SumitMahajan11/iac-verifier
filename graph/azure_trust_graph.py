@@ -125,7 +125,13 @@ def _is_custom_role_admin(res: Resource) -> bool:
             if isinstance(perm, dict):
                 actions = perm.get("actions", [])
                 if isinstance(actions, list):
+                    flat_actions = []
                     for act in actions:
+                        if isinstance(act, list):
+                            flat_actions.extend(act)
+                        else:
+                            flat_actions.append(act)
+                    for act in flat_actions:
                         if isinstance(act, str):
                             act_lower = act.strip().strip('"\'').lower()
                             for pat in AZURE_ADMIN_ACTION_PATTERNS:
