@@ -9,8 +9,8 @@ from solver.engine import VerificationEngine
 import pytest
 import os
 
-def test_cache_invalidation_transitive():
-    test_dir = Path("scratch/cache_test")
+def test_cache_invalidation_transitive(tmp_path: Path):
+    test_dir = tmp_path / "cache_test"
     test_dir.mkdir(parents=True, exist_ok=True)
     tf_path = test_dir / "main.tf"
     tf_path.write_text("""

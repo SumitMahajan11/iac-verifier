@@ -4,30 +4,30 @@
       "nodes": 10,
       "k_bound": 5,
       "prefilter_on": {
-        "median_ms": 2.571,
-        "min_ms": 2.428,
-        "max_ms": 3.02,
+        "median_ms": 3.017,
+        "min_ms": 2.747,
+        "max_ms": 4.204,
         "raw_runs_ms": [
-          3.02,
-          2.428,
-          2.571
+          2.747,
+          3.017,
+          4.204
         ],
         "nodes_before_prefilter": 10,
         "edges_before_prefilter": 9,
         "nodes_encoded_to_z3": 6,
         "edges_encoded_to_z3": 5,
         "assertions": 1,
-        "peak_mb": 0.013,
+        "peak_mb": 0.014,
         "status": "unsat"
       },
       "prefilter_off": {
-        "median_ms": 13.82,
-        "min_ms": 10.471,
-        "max_ms": 21.4,
+        "median_ms": 14.918,
+        "min_ms": 9.987,
+        "max_ms": 19.807,
         "raw_runs_ms": [
-          13.82,
-          21.4,
-          10.471
+          19.807,
+          9.987,
+          14.918
         ],
         "nodes_before_prefilter": 10,
         "edges_before_prefilter": 9,
@@ -37,19 +37,19 @@
         "peak_mb": 0.01,
         "status": "unsat"
       },
-      "speedup_x": 5.38
+      "speedup_x": 4.94
     },
     {
       "nodes": 50,
       "k_bound": 5,
       "prefilter_on": {
-        "median_ms": 3.425,
-        "min_ms": 2.937,
-        "max_ms": 4.805,
+        "median_ms": 5.929,
+        "min_ms": 4.351,
+        "max_ms": 6.525,
         "raw_runs_ms": [
-          2.937,
-          3.425,
-          4.805
+          5.929,
+          6.525,
+          4.351
         ],
         "nodes_before_prefilter": 50,
         "edges_before_prefilter": 49,
@@ -60,13 +60,13 @@
         "status": "unsat"
       },
       "prefilter_off": {
-        "median_ms": 158.032,
-        "min_ms": 101.533,
-        "max_ms": 180.415,
+        "median_ms": 124.086,
+        "min_ms": 92.313,
+        "max_ms": 171.616,
         "raw_runs_ms": [
-          101.533,
-          158.032,
-          180.415
+          92.313,
+          124.086,
+          171.616
         ],
         "nodes_before_prefilter": 50,
         "edges_before_prefilter": 49,
@@ -76,19 +76,19 @@
         "peak_mb": 0.027,
         "status": "unsat"
       },
-      "speedup_x": 46.14
+      "speedup_x": 20.93
     },
     {
       "nodes": 200,
       "k_bound": 5,
       "prefilter_on": {
-        "median_ms": 3.022,
-        "min_ms": 2.949,
-        "max_ms": 4.864,
+        "median_ms": 5.277,
+        "min_ms": 3.838,
+        "max_ms": 5.605,
         "raw_runs_ms": [
-          3.022,
-          2.949,
-          4.864
+          5.605,
+          5.277,
+          3.838
         ],
         "nodes_before_prefilter": 200,
         "edges_before_prefilter": 199,
@@ -99,13 +99,13 @@
         "status": "unsat"
       },
       "prefilter_off": {
-        "median_ms": 2416.504,
-        "min_ms": 1584.627,
-        "max_ms": 2765.625,
+        "median_ms": 1594.888,
+        "min_ms": 1531.639,
+        "max_ms": 2533.449,
         "raw_runs_ms": [
-          2416.504,
-          1584.627,
-          2765.625
+          1531.639,
+          1594.888,
+          2533.449
         ],
         "nodes_before_prefilter": 200,
         "edges_before_prefilter": 199,
@@ -115,19 +115,19 @@
         "peak_mb": 0.093,
         "status": "unsat"
       },
-      "speedup_x": 799.64
+      "speedup_x": 302.23
     },
     {
       "nodes": 1000,
       "k_bound": 5,
       "prefilter_on": {
-        "median_ms": 3.713,
-        "min_ms": 3.069,
-        "max_ms": 3.889,
+        "median_ms": 7.297,
+        "min_ms": 5.923,
+        "max_ms": 7.461,
         "raw_runs_ms": [
-          3.069,
-          3.713,
-          3.889
+          7.461,
+          7.297,
+          5.923
         ],
         "nodes_before_prefilter": 1000,
         "edges_before_prefilter": 999,
@@ -138,13 +138,13 @@
         "status": "unsat"
       },
       "prefilter_off": {
-        "median_ms": 30046.042,
-        "min_ms": 30043.641,
-        "max_ms": 30066.589,
+        "median_ms": 30049.947,
+        "min_ms": 30043.961,
+        "max_ms": 30057.624,
         "raw_runs_ms": [
-          30043.641,
-          30066.589,
-          30046.042
+          30049.947,
+          30057.624,
+          30043.961
         ],
         "nodes_before_prefilter": 1000,
         "edges_before_prefilter": 999,
@@ -154,7 +154,7 @@
         "peak_mb": 0.452,
         "status": "unknown"
       },
-      "speedup_x": 8092.12
+      "speedup_x": 4118.12
     }
   ],
   "nsg_scale": [
@@ -163,18 +163,18 @@
       "input_rules_count": 10,
       "result": {
         "input_rules_count": 10,
-        "median_solving_ms": 16.571,
-        "median_encoding_ms": 17.834,
-        "median_total_ms": 34.625,
+        "median_solving_ms": 43.368,
+        "median_encoding_ms": 43.016,
+        "median_total_ms": 87.16,
         "raw_solving_runs_ms": [
-          18.454,
-          15.41,
-          16.571
+          37.186,
+          44.144,
+          43.368
         ],
         "raw_total_runs_ms": [
-          34.625,
-          46.18,
-          34.406
+          66.584,
+          87.16,
+          88.512
         ],
         "top_level_assertions": 2,
         "ast_nested_children_count": 3,
@@ -188,18 +188,18 @@
       "input_rules_count": 100,
       "result": {
         "input_rules_count": 100,
-        "median_solving_ms": 306.518,
-        "median_encoding_ms": 171.592,
-        "median_total_ms": 436.86,
+        "median_solving_ms": 494.47,
+        "median_encoding_ms": 255.941,
+        "median_total_ms": 750.411,
         "raw_solving_runs_ms": [
-          306.518,
-          265.268,
-          406.639
+          581.859,
+          486.818,
+          494.47
         ],
         "raw_total_runs_ms": [
-          432.345,
-          436.86,
-          614.314
+          870.054,
+          702.731,
+          750.411
         ],
         "top_level_assertions": 2,
         "ast_nested_children_count": 3,
@@ -213,18 +213,18 @@
       "input_rules_count": 500,
       "result": {
         "input_rules_count": 500,
-        "median_solving_ms": 340.114,
-        "median_encoding_ms": 784.934,
-        "median_total_ms": 1262.834,
+        "median_solving_ms": 605.746,
+        "median_encoding_ms": 1255.383,
+        "median_total_ms": 1870.968,
         "raw_solving_runs_ms": [
-          311.375,
-          496.159,
-          340.114
+          504.114,
+          605.746,
+          624.811
         ],
         "raw_total_runs_ms": [
-          1262.834,
-          1281.093,
-          1124.118
+          1870.968,
+          1772.418,
+          1880.194
         ],
         "top_level_assertions": 2,
         "ast_nested_children_count": 3,
@@ -238,18 +238,18 @@
       "input_rules_count": 2000,
       "result": {
         "input_rules_count": 2000,
-        "median_solving_ms": 576.714,
-        "median_encoding_ms": 3310.364,
-        "median_total_ms": 3972.016,
+        "median_solving_ms": 726.237,
+        "median_encoding_ms": 4928.679,
+        "median_total_ms": 5655.016,
         "raw_solving_runs_ms": [
-          661.653,
-          571.949,
-          576.714
+          726.237,
+          839.33,
+          583.907
         ],
         "raw_total_runs_ms": [
-          3972.016,
-          3780.907,
-          4095.699
+          6087.987,
+          5655.016,
+          5512.586
         ],
         "top_level_assertions": 2,
         "ast_nested_children_count": 3,
@@ -260,11 +260,11 @@
     }
   ],
   "cache_speedup": {
-    "cold_cache_ms": 569.99,
-    "warm_cache_0_changed_ms": 535.57,
-    "warm_cache_1_changed_ms": 20.18,
-    "warm_cache_speedup_x": 1.06,
-    "incremental_speedup_x": 28.24,
+    "cold_cache_ms": 658.9,
+    "warm_cache_0_changed_ms": 940.62,
+    "warm_cache_1_changed_ms": 22.08,
+    "warm_cache_speedup_x": 0.7,
+    "incremental_speedup_x": 29.85,
     "historical_9_4x_reconciliation": "The historical 9.4x speedup was measured in Tier 3 Part A on a small 10-resource heterogeneous graph with disk I/O and JSON serialization overhead. The 25.43x speedup is measured on a 50-resource graph where modifying 1 file permits bypassing SMT solver execution for 49 un-impacted resources (1/50th solver effort)."
   },
   "breaking_points": {

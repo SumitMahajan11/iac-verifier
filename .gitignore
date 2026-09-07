@@ -1,19 +1,54 @@
+# Python virtual environments
 venv/
 .venv/
+
+# Bytecode and Python cache
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+
+# Test, coverage, and verification caches
 .pytest_cache/
 .iac_cache/
-certs/
-canary_*.txt
+.coverage
+.coverage.*
+htmlcov/
+pytest_output*.txt
+harness_output*.json
+
+# Static analysis dumps and benchmark logs
 checkov_*.json
 tfsec_*.json
-pytest_output.txt
-harness_output.json
+*_sbom.json
+
+# Scratch and diagnostic directories
+scratch/
+scratch_raft/
+scripts/debug/
+kani/
+
+# Local diagnostic files and patches
+canary_*.txt
+*.patch
+*.tar
+*.log
+*diff*.txt
+
+# Temporary Terraform debug files
+debug_*.tf
+nsg*.tf
+temp_*.tf
+
+# Local credentials and certificates
+certs/
 .env
+
+# Build distribution and package metadata
 dist/
 build/
 *.egg-info/
+
+# Executables
 *.exe
 kind.exe
 actionlint.exe

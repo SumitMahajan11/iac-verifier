@@ -265,6 +265,34 @@ class VerificationEngine:
                 if res:
                     results.append(res)
 
+            # Check Pattern 6: GCP Firewall Over-Exposure
+            if resource.type == "google_compute_firewall":
+                res = None
+                cache_key = None
+                if self.cache:
+                    cache_key = compute_cache_key(graph, address, "GCP_FIREWALL_OVER_EXPOSURE")
+                    res = self.cache.get(cache_key)
+                if not res:
+                    res = self.verify_gcp_firewall(resource, timeout_ms=eff_timeout)
+                    if res and self.cache and cache_key:
+                        self.cache.put(cache_key, res)
+                if res:
+                    results.append(res)
+
+            # Check Pattern 7: GCP IAM Wildcard Privileges
+            if resource.type.startswith("google_") and "iam" in resource.type:
+                res = None
+                cache_key = None
+                if self.cache:
+                    cache_key = compute_cache_key(graph, address, "GCP_IAM_WILDCARD_ALLOW")
+                    res = self.cache.get(cache_key)
+                if not res:
+                    res = self.verify_gcp_iam(resource, timeout_ms=eff_timeout)
+                    if res and self.cache and cache_key:
+                        self.cache.put(cache_key, res)
+                if res:
+                    results.append(res)
+
         # Detect provider and build appropriate trust graph
         has_aws = any(r.type.startswith("aws_") for r in graph.resources.values())
         has_azure = any(r.type.startswith("azurerm_") or r.type == "Microsoft.Authorization/policyAssignments" for r in graph.resources.values())
@@ -272,8 +300,8 @@ class VerificationEngine:
 
         trust_graph_mock = getattr(graph, "trust_graph", None)
         
-        # Check Pattern 5: Privilege Escalation Reachability (AWS IAM & Azure RBAC)
-        if any(r.type in ("aws_iam_role", "azurerm_role_assignment", "google_project_iam_binding") for r in graph.resources.values()) or trust_graph_mock:
+        # Check Pattern 5: Privilege Escalation Reachability (AWS IAM, Azure RBAC & GCP IAM)
+        if any(r.type in ("aws_iam_role", "azurerm_role_assignment") or (r.type.startswith("google_") and ("iam" in r.type or r.type == "google_service_account")) for r in graph.resources.values()) or trust_graph_mock:
             res = None
             cache_key = None
             if self.cache:
@@ -580,6 +608,137 @@ class VerificationEngine:
             message=f"Resource '{resource.address}' complies with all assigned Azure Governance Policies",
         )
 
+    def verify_gcp_firewall(
+        self, resource: Resource, timeout_ms: Optional[int] = None
+    ) -> Optional[VerificationResult]:
+        encoded = encode_gcp_firewall(resource)
+
+        if isinstance(encoded, Unresolved):
+            return VerificationResult(
+                status="UNRESOLVABLE",
+                resource_address=resource.address,
+                pattern="GCP_FIREWALL_OVER_EXPOSURE",
+                message=f"Unable to verify GCP firewall due to unresolved data: {encoded.reason}",
+            )
+
+        src_ip_var, unsafe_formula = encoded
+
+        z3.set_param("proof", True)
+        solver = z3.Solver()
+        eff_timeout = timeout_ms or self.timeout_ms
+
+        solver.add(unsafe_formula)
+        check_res = self._check_solver_with_timeout(solver, eff_timeout)
+
+        if check_res == z3.sat:
+            model = solver.model()
+            counterexample_ip_int = model[src_ip_var].as_long() if src_ip_var in model else 0
+            counterexample_ip_str = str(ipaddress.IPv4Address(counterexample_ip_int))
+
+            return VerificationResult(
+                status="SAT",
+                resource_address=resource.address,
+                pattern="GCP_FIREWALL_OVER_EXPOSURE",
+                message=f"GCP firewall '{resource.address}' exposes sensitive ports to public IP range",
+                witness={
+                    "resource": resource.address,
+                    "smt_counterexample_ip": counterexample_ip_str,
+                },
+            )
+
+        elif check_res == z3.unsat:
+            proof_str = None
+            try:
+                if solver.proof() is not None:
+                    proof_str = str(solver.proof().sexpr())
+            except Exception:
+                proof_str = None
+
+            return VerificationResult(
+                status="UNSAT",
+                resource_address=resource.address,
+                pattern="GCP_FIREWALL_OVER_EXPOSURE",
+                message=f"GCP firewall '{resource.address}' is safe from sensitive port over-exposure",
+                z3_proof_sexpr=proof_str,
+            )
+
+        else:
+            reason = solver.reason_unknown()
+            is_timeout = reason in ("timeout", "interrupted", "canceled")
+            status = "TIMEOUT" if is_timeout else "UNKNOWN"
+            msg = f"Z3 solver timed out for GCP firewall '{resource.address}'" if is_timeout else f"Z3 solver returned UNKNOWN for GCP firewall '{resource.address}'"
+            return VerificationResult(
+                status=status,
+                resource_address=resource.address,
+                pattern="GCP_FIREWALL_OVER_EXPOSURE",
+                message=msg,
+            )
+
+    def verify_gcp_iam(
+        self, resource: Resource, timeout_ms: Optional[int] = None
+    ) -> Optional[VerificationResult]:
+        encoded = encode_gcp_iam(resource)
+
+        if isinstance(encoded, Unresolved):
+            return VerificationResult(
+                status="UNRESOLVABLE",
+                resource_address=resource.address,
+                pattern="GCP_IAM_WILDCARD_ALLOW",
+                message=f"Unable to verify GCP IAM due to unresolved data: {encoded.reason}",
+            )
+
+        role_var, unsafe_formula = encoded
+
+        z3.set_param("proof", True)
+        solver = z3.Solver()
+        eff_timeout = timeout_ms or self.timeout_ms
+
+        solver.add(unsafe_formula)
+        check_res = self._check_solver_with_timeout(solver, eff_timeout)
+
+        if check_res == z3.sat:
+            model = solver.model()
+            counterexample_role = str(model[role_var]) if role_var in model else "*"
+
+            return VerificationResult(
+                status="SAT",
+                resource_address=resource.address,
+                pattern="GCP_IAM_WILDCARD_ALLOW",
+                message=f"GCP IAM resource '{resource.address}' grants high-privilege or wildcard role permissions",
+                witness={
+                    "resource": resource.address,
+                    "smt_counterexample_role": counterexample_role,
+                },
+            )
+
+        elif check_res == z3.unsat:
+            proof_str = None
+            try:
+                if solver.proof() is not None:
+                    proof_str = str(solver.proof().sexpr())
+            except Exception:
+                proof_str = None
+
+            return VerificationResult(
+                status="UNSAT",
+                resource_address=resource.address,
+                pattern="GCP_IAM_WILDCARD_ALLOW",
+                message=f"GCP IAM resource '{resource.address}' is safe from high-privilege wildcard role permissions",
+                z3_proof_sexpr=proof_str,
+            )
+
+        else:
+            reason = solver.reason_unknown()
+            is_timeout = reason in ("timeout", "interrupted", "canceled")
+            status = "TIMEOUT" if is_timeout else "UNKNOWN"
+            msg = f"Z3 solver timed out for GCP IAM resource '{resource.address}'" if is_timeout else f"Z3 solver returned UNKNOWN for GCP IAM resource '{resource.address}'"
+            return VerificationResult(
+                status=status,
+                resource_address=resource.address,
+                pattern="GCP_IAM_WILDCARD_ALLOW",
+                message=msg,
+            )
+
     def verify_iam_policy(
         self, resource: Resource, timeout_ms: Optional[int] = None
     ) -> Optional[VerificationResult]:
@@ -684,6 +843,10 @@ class VerificationEngine:
         trust_graph = getattr(graph, "trust_graph", None)
         if trust_graph is None or not trust_graph.nodes:
             trust_graph = build_trust_graph(graph)
+            has_gcp = any(r.type.startswith("google_") for r in graph.resources.values())
+            if has_gcp:
+                gcp_targets = build_gcp_trust_graph(graph, trust_graph)
+                trust_graph.target_roles.update(gcp_targets)
 
         cache_key = None
         if self.cache:
@@ -933,6 +1096,26 @@ class VerificationEngine:
                 
                 if is_affected or not self.cache or not self.cache.get(cache_key):
                     res = self.verify_azure_nsg(resource)
+                    if res:
+                        if self.cache:
+                            self.cache.put(cache_key, res)
+                        results.append(res)
+
+            elif resource.type == "google_compute_firewall":
+                cache_key = compute_cache_key(graph, address, "GCP_FIREWALL_OVER_EXPOSURE")
+                is_affected = address in directly_modified
+                if is_affected or not self.cache or not self.cache.get(cache_key):
+                    res = self.verify_gcp_firewall(resource)
+                    if res:
+                        if self.cache:
+                            self.cache.put(cache_key, res)
+                        results.append(res)
+
+            elif resource.type.startswith("google_") and "iam" in resource.type:
+                cache_key = compute_cache_key(graph, address, "GCP_IAM_WILDCARD_ALLOW")
+                is_affected = address in directly_modified
+                if is_affected or not self.cache or not self.cache.get(cache_key):
+                    res = self.verify_gcp_iam(resource)
                     if res:
                         if self.cache:
                             self.cache.put(cache_key, res)

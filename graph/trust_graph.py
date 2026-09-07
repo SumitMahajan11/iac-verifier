@@ -205,4 +205,9 @@ def build_trust_graph(resource_graph: ResourceGraph) -> TrustGraph:
     azure_targets = build_azure_trust_graph(resource_graph, trust_graph)
     trust_graph.target_roles.update(azure_targets)
 
+    # Populate GCP IAM nodes and edges if present
+    from graph.gcp_trust_graph import build_gcp_trust_graph
+    gcp_targets = build_gcp_trust_graph(resource_graph, trust_graph)
+    trust_graph.target_roles.update(gcp_targets)
+
     return trust_graph

@@ -12,6 +12,7 @@ from z3 import Solver, sat, unsat, unknown
 from parser.hcl_parser import parse_file, build_graph
 from parser.arm_parser import parse_arm_file
 from graph.azure_trust_graph import build_azure_trust_graph
+from graph.gcp_trust_graph import build_gcp_trust_graph
 from parser.graph import ResourceGraph, Unresolved
 from parser.attachments import resolve_rule_attachments
 from parser.references import resolve_resource_references
@@ -53,13 +54,24 @@ def run_differential_check(test_cases: List[Dict[str, Any]]) -> Tuple[bool, List
                 graph = resolve_resource_references(graph)
                 graph = resolve_rule_attachments(graph)
                 build_azure_trust_graph(graph)
+                build_gcp_trust_graph(graph)
             
-            if vulnerability_class in ("AZURE_NSG_EXPOSURE", "AZURE_RBAC_ESCALATION", "AZURE_GOVERNANCE_POLICY_VIOLATION"):
+            if vulnerability_class in (
+                "AZURE_NSG_EXPOSURE",
+                "AZURE_RBAC_ESCALATION",
+                "AZURE_GOVERNANCE_POLICY_VIOLATION",
+                "GCP_FIREWALL_OVER_EXPOSURE",
+                "GCP_IAM_WILDCARD_ALLOW",
+                "PRIVILEGE_ESCALATION_REACHABILITY",
+            ):
                 eval_results = engine.verify_graph(graph)
                 pattern_map = {
                     "AZURE_NSG_EXPOSURE": "NSG_OVER_EXPOSURE",
                     "AZURE_RBAC_ESCALATION": "PRIVILEGE_ESCALATION_REACHABILITY",
                     "AZURE_GOVERNANCE_POLICY_VIOLATION": "AZURE_GOVERNANCE_POLICY_VIOLATION",
+                    "GCP_FIREWALL_OVER_EXPOSURE": "GCP_FIREWALL_OVER_EXPOSURE",
+                    "GCP_IAM_WILDCARD_ALLOW": "GCP_IAM_WILDCARD_ALLOW",
+                    "PRIVILEGE_ESCALATION_REACHABILITY": "PRIVILEGE_ESCALATION_REACHABILITY",
                 }
                 target_pat = pattern_map.get(vulnerability_class, vulnerability_class)
                 matching = [r for r in eval_results if r.pattern == target_pat]
@@ -74,7 +86,7 @@ def run_differential_check(test_cases: List[Dict[str, Any]]) -> Tuple[bool, List
                     actual_state = "UNSAT"
 
                 if actual_state != expected_state:
-                    errors.append(f"[Azure Differential Mismatch] {file_path}: expected {expected_state}, got {actual_state}")
+                    errors.append(f"[Differential Mismatch] {file_path}: expected {expected_state}, got {actual_state}")
                 continue
 
             if vulnerability_class == "SG_EXPOSURE":

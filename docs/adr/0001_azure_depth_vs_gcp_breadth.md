@@ -106,3 +106,40 @@ Should the next major scope addition to this IaC verifier be:
 2. Construct the 27 Azure ground-truth cases in `fixtures/phase11/azure_corpus/`.
 3. Implement `encoder/azure_policy_encoder.py` for Azure Governance rule evaluation.
 4. Update `benchmark/harness.py` to run differential benchmarking on `benchmark/azure_ground_truth.json`.
+
+---
+
+## 7. Post-Phase 11 Status Update: GCP Implementation & Actual Tier Status
+
+### Status: Phase 11 Completed; GCP Implemented at Tier 1 (Synthetically Verified via Standalone Ground-Truth Benchmark Corpus)
+Following the completion and benchmarking of Phase 11 (Azure depth with 1.0 Precision / 1.0 Recall), GCP support (Phase 12) was implemented and evaluated with a dedicated standalone benchmark corpus:
+- `parser/gcp_parser.py`: Resource graph extraction for GCP compute firewalls, IAM bindings, and service accounts.
+- `graph/gcp_trust_graph.py`: Trust graph modeling Service Account Impersonation (`roles/iam.serviceAccountTokenCreator`, `roles/iam.serviceAccountUser`), Workload Identity Federation (`roles/iam.workloadIdentityUser`), and recursive container scope hierarchy inheritance (Organization -> Folder -> Project) with cycle detection and fail-closed `Unresolved` gating.
+- `encoder/gcp_firewall_encoder.py`: Z3 BitVector symbolic CIDR modeling and port/protocol exposure checks on sensitive ports.
+- `encoder/gcp_iam_encoder.py`: Z3 String theory role encoding with wildcard and control role matching, consuming `trust_graph.unresolvable_roles` fail-closed.
+- `solver/engine.py`: Solver reachability dispatch wired to evaluate GCP privilege escalation additively and in mixed-cloud graphs.
+- `fixtures/phase12/gcp_corpus/` & `fixtures/phase12/gcp_ground_truth.json`: 27 hand-authored standalone `.tf` benchmark test cases across firewall exposure, IAM high-privilege/wildcard grants, impersonation chains (2-hop and 3-hop), GKE Workload Identity federation, scope hierarchy walks (project, folder, multi-folder, org), safe controls, and unresolvable hierarchies.
+
+### Empirical Metrics & Test Results
+- **Full Test Suite:** 259 passed (0 failures) in ~13.5s (88% overall line coverage).
+- **GCP Test Suite Subset:** 47 tests passing across parser (4), trust graph (11), encoders (21), reachability/solver (9), and benchmark harness evaluation (2).
+- **GCP Ground-Truth Benchmark Corpus Evaluation (27 cases in `tests/test_gcp_benchmark_corpus.py`):**
+  - **Total Cases:** 27
+  - **True Positives (TP):** 18
+  - **True Negatives (TN):** 7
+  - **False Positives (FP):** 0
+  - **False Negatives (FN):** 0
+  - **Expected Unresolvable:** 2
+  - **Actual Unresolvable:** 2
+  - **Correctly Flagged Unresolvable:** 2
+  - **Precision:** 1.0 (100.0%)
+  - **Recall:** 1.0 (100.0%)
+  - **F1 Score:** 1.0 (100.0%)
+  - **Unresolvable Accuracy:** 1.0 (100.0%)
+
+### Actual Tier Status & Scope Boundary
+* **Tier Designation:** GCP is currently at **Tier 1 (Synthetically Verified via Standalone Ground-Truth Benchmark Corpus)**.
+* **Reasoning for Reclassification:** Previously, GCP support was synthetically verified only through unit tests and inline graph fixtures without a dedicated per-case corpus. With Phase 12 Phase B complete, GCP has a dedicated 27-case standalone benchmark corpus (`fixtures/phase12/gcp_corpus/`) adhering to the exact structural standard of the Azure corpus (one `.tf` fixture per case with header annotations) and verified via an automated test harness (`tests/test_gcp_benchmark_corpus.py`) with cache invalidation and per-case assertion. This justifies elevation from "Tier 1 Synthetically Verified via Unit Tests" to "Tier 1 Synthetically Verified via Standalone Ground-Truth Benchmark Corpus".
+* **Hand-Authored vs. Real-World Corpus Provenance:** In accordance with this project's evidence-gated claims policy ("all engineering claims must be evidence-gated and empirically backed; depth over marketing breadth"), **the GCP benchmark corpus is entirely hand-authored and synthetic for specification verification**. It is NOT derived from real-world open-source vulnerable repositories (unlike AWS's Terragoat and Sadcloud corpora, or Azure's Terragoat real-world templates). Upgrading this to a real-world validation claim would require an actual public GCP repository with IAM/firewall misconfigurations, which still does not exist for this project.
+* **Integrity of Claims:** The 1.0 Precision, 1.0 Recall, and 100% Unresolvable Accuracy metrics achieved on GCP reflect validation against this hand-authored specification corpus. There is currently no third-party, real-world derived vulnerable corpus for GCP in this repository.
+* **`serviceAccountUser` vs. `TokenCreator` Modeling Simplification:** In GCP, `roles/iam.serviceAccountUser` grants `iam.serviceAccounts.actAs` (enabling an entity to attach a service account to a compute or serverless resource to execute code under its identity), whereas `roles/iam.serviceAccountTokenCreator` enables direct credential generation (`generateAccessToken` delegation chains). In `graph/gcp_trust_graph.py`, `serviceAccountUser` is modeled directly as a privilege-escalation transition edge to the target service account. While the reachability verdict (SAT) is identical because `actAs` constitutes a recognized privilege escalation vector to the target identity, the graph abstracts the intermediate compute attachment step into a direct directed edge.

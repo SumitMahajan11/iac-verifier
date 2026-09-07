@@ -10,9 +10,9 @@ Static IaC verifier using Z3 for SMT-based reachability proofs on Terraform infr
 ---
 
 
-## Current Status: Fully Verified — 215 Tests Passing, 1.0 Precision/Recall (AWS + Azure)
+## Current Status: Fully Verified — 259 Tests Passing (AWS + Azure + GCP Benchmark Certified)
 
-All three planned tiers are complete: Tier 1 (benchmark + privilege-escalation reachability), Tier 2 (auto-repair + proof certificates), Tier 3 (incremental/compositional verification + Kubernetes ValidatingAdmissionWebhook). GCP support is intentionally paused at parser-scaffolding only (no Z3 encoder logic) per a documented ADR — Azure support was prioritized to completion first.
+All three planned tiers are complete: Tier 1 (benchmark + privilege-escalation reachability), Tier 2 (auto-repair + proof certificates), Tier 3 (incremental/compositional verification + Kubernetes ValidatingAdmissionWebhook). GCP support is implemented at Tier 1 (Synthetically Verified via Standalone Ground-Truth Benchmark Corpus) with functional Z3 SMT encoders (`encoder/gcp_firewall_encoder.py`, `encoder/gcp_iam_encoder.py`), trust graph scope hierarchy walk (`graph/gcp_trust_graph.py`), solver reachability dispatch (`solver/engine.py`), and an evaluated 27-case ground-truth benchmark corpus (`fixtures/phase12/gcp_corpus/`, `fixtures/phase12/gcp_ground_truth.json` achieving 1.0 Precision / 1.0 Recall / 100% Unresolvable Accuracy: 18 TP, 7 TN, 0 FP, 0 FN, 2 UNRESOLVABLE). *Note: The GCP corpus is entirely hand-authored and synthetic for specification verification, not real-world derived.*
 ### Core Architecture
 
 1. **Parser & Graph Engine (`parser/`)**:
@@ -63,7 +63,7 @@ All three planned tiers are complete: Tier 1 (benchmark + privilege-escalation r
 
 ## Verification & Testing
 
-* Full test suite: **215 passing tests** (`.\.venv\Scripts\python -m pytest -v`).
+* Full test suite: **259 passing tests** (`.\.venv\Scripts\python -m pytest -v`).
 * Note: `.iac_cache/` is content-hash-keyed, not code-version-keyed — wipe it before trusting a benchmark re-run after any verification/encoding change (a fix can otherwise appear not to have taken effect due to a stale cached verdict).
 * Golden Terraform fixtures for SG over-exposure, adjacent CIDRs, IAM wildcard permissions, Deny narrowing, JSON unwrapping, direct privilege escalation, chained escalation, safe isolated graphs, realistic 3+ hop adversarial chains with blocked hops, unresolvable trust references, multi-rule vulnerability deletion, and deterministic minimal fix selection.
 
@@ -87,5 +87,12 @@ To avoid conflating detection capabilities with remediation-precision capabiliti
      * `TFSec`: True (catches individual rule)
      * `SMT Engine`: SAT (requires UNSAT-core extraction for simultaneous multi-rule deletion)
    * *Note: This represents a remediation-precision advantage, not a detection win over static linters.*
+
+---
+
+## License
+
+Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) at your option.
+
 
 

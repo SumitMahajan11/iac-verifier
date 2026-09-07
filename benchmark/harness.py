@@ -14,6 +14,7 @@ from typing import Dict, Any, List, Tuple
 from parser.hcl_parser import parse_file, build_graph
 from parser.arm_parser import parse_arm_file
 from graph.azure_trust_graph import build_azure_trust_graph
+from graph.gcp_trust_graph import build_gcp_trust_graph
 from parser.references import resolve_resource_references
 from parser.attachments import resolve_rule_attachments
 from solver.engine import VerificationEngine
@@ -89,6 +90,7 @@ class BenchmarkHarness:
                     graph = resolve_resource_references(graph)
                     graph = resolve_rule_attachments(graph)
                     build_azure_trust_graph(graph)
+                    build_gcp_trust_graph(graph)
 
                 actual = "UNSAT"
                 if vuln_class == "SG_EXPOSURE":
@@ -115,12 +117,22 @@ class BenchmarkHarness:
                     res_eval = self.engine.verify_privilege_escalation(graph)
                     actual = res_eval.status
 
-                elif vuln_class in ("AZURE_NSG_EXPOSURE", "AZURE_RBAC_ESCALATION", "AZURE_GOVERNANCE_POLICY_VIOLATION"):
+                elif vuln_class in (
+                    "AZURE_NSG_EXPOSURE",
+                    "AZURE_RBAC_ESCALATION",
+                    "AZURE_GOVERNANCE_POLICY_VIOLATION",
+                    "GCP_FIREWALL_OVER_EXPOSURE",
+                    "GCP_IAM_WILDCARD_ALLOW",
+                    "PRIVILEGE_ESCALATION_REACHABILITY",
+                ):
                     eval_results = self.engine.verify_graph(graph)
                     pattern_map = {
                         "AZURE_NSG_EXPOSURE": "NSG_OVER_EXPOSURE",
                         "AZURE_RBAC_ESCALATION": "PRIVILEGE_ESCALATION_REACHABILITY",
                         "AZURE_GOVERNANCE_POLICY_VIOLATION": "AZURE_GOVERNANCE_POLICY_VIOLATION",
+                        "GCP_FIREWALL_OVER_EXPOSURE": "GCP_FIREWALL_OVER_EXPOSURE",
+                        "GCP_IAM_WILDCARD_ALLOW": "GCP_IAM_WILDCARD_ALLOW",
+                        "PRIVILEGE_ESCALATION_REACHABILITY": "PRIVILEGE_ESCALATION_REACHABILITY",
                     }
                     target_pat = pattern_map.get(vuln_class, vuln_class)
                     matching = [r for r in eval_results if r.pattern == target_pat]

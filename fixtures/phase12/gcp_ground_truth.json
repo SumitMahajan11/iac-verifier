@@ -1,0 +1,272 @@
+[
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case01",
+    "file": "fixtures/phase12/gcp_corpus/case01_iam_wildcard_star_role.tf",
+    "category": "GCP_IAM_WILDCARD",
+    "vulnerability_class": "GCP_IAM_WILDCARD_ALLOW",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case02",
+    "file": "fixtures/phase12/gcp_corpus/case02_iam_roles_owner_grant.tf",
+    "category": "GCP_IAM_HIGH_PRIV",
+    "vulnerability_class": "GCP_IAM_WILDCARD_ALLOW",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case03",
+    "file": "fixtures/phase12/gcp_corpus/case03_iam_roles_editor_grant.tf",
+    "category": "GCP_IAM_HIGH_PRIV",
+    "vulnerability_class": "GCP_IAM_WILDCARD_ALLOW",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case04",
+    "file": "fixtures/phase12/gcp_corpus/case04_iam_security_admin_grant.tf",
+    "category": "GCP_IAM_HIGH_PRIV",
+    "vulnerability_class": "GCP_IAM_WILDCARD_ALLOW",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case05",
+    "file": "fixtures/phase12/gcp_corpus/case05_impersonation_2hop_chain.tf",
+    "category": "GCP_IMPERSONATION_CHAIN",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case06",
+    "file": "fixtures/phase12/gcp_corpus/case06_impersonation_3hop_chain.tf",
+    "category": "GCP_IMPERSONATION_CHAIN",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case07",
+    "file": "fixtures/phase12/gcp_corpus/case07_workload_identity_federation_chain.tf",
+    "category": "GCP_WORKLOAD_IDENTITY",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case08",
+    "file": "fixtures/phase12/gcp_corpus/case08_compute_instance_service_account_chain.tf",
+    "category": "GCP_IMPERSONATION_CHAIN",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case09",
+    "file": "fixtures/phase12/gcp_corpus/case09_org_owner_inheritance.tf",
+    "category": "GCP_SCOPE_HIERARCHY",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case10",
+    "file": "fixtures/phase12/gcp_corpus/case10_folder_token_creator_inheritance.tf",
+    "category": "GCP_SCOPE_HIERARCHY",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case11",
+    "file": "fixtures/phase12/gcp_corpus/case11_multi_hop_folder_hierarchy_inheritance.tf",
+    "category": "GCP_SCOPE_HIERARCHY",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case12",
+    "file": "fixtures/phase12/gcp_corpus/case12_org_iam_security_admin_inheritance.tf",
+    "category": "GCP_SCOPE_HIERARCHY",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case13",
+    "file": "fixtures/phase12/gcp_corpus/case13_firewall_ingress_open_ssh.tf",
+    "category": "GCP_FIREWALL_EXPOSURE",
+    "vulnerability_class": "GCP_FIREWALL_OVER_EXPOSURE",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case14",
+    "file": "fixtures/phase12/gcp_corpus/case14_firewall_ingress_open_rdp.tf",
+    "category": "GCP_FIREWALL_EXPOSURE",
+    "vulnerability_class": "GCP_FIREWALL_OVER_EXPOSURE",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case15",
+    "file": "fixtures/phase12/gcp_corpus/case15_firewall_ingress_default_source_ranges.tf",
+    "category": "GCP_FIREWALL_EXPOSURE",
+    "vulnerability_class": "GCP_FIREWALL_OVER_EXPOSURE",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case16",
+    "file": "fixtures/phase12/gcp_corpus/case16_firewall_ingress_broad_port_range.tf",
+    "category": "GCP_FIREWALL_EXPOSURE",
+    "vulnerability_class": "GCP_FIREWALL_OVER_EXPOSURE",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case17",
+    "file": "fixtures/phase12/gcp_corpus/case17_safe_iam_viewer_role.tf",
+    "category": "GCP_IAM_SAFE",
+    "vulnerability_class": "GCP_IAM_WILDCARD_ALLOW",
+    "format": "HCL",
+    "expected_engine_state": "UNSAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case18",
+    "file": "fixtures/phase12/gcp_corpus/case18_safe_impersonation_isolated_accounts.tf",
+    "category": "GCP_IMPERSONATION_SAFE",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "UNSAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case19",
+    "file": "fixtures/phase12/gcp_corpus/case19_safe_hierarchy_different_orgs.tf",
+    "category": "GCP_SCOPE_SAFE",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "UNSAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case20",
+    "file": "fixtures/phase12/gcp_corpus/case20_safe_firewall_private_cidr.tf",
+    "category": "GCP_FIREWALL_SAFE",
+    "vulnerability_class": "GCP_FIREWALL_OVER_EXPOSURE",
+    "format": "HCL",
+    "expected_engine_state": "UNSAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case21",
+    "file": "fixtures/phase12/gcp_corpus/case21_safe_firewall_web_ports_only.tf",
+    "category": "GCP_FIREWALL_SAFE",
+    "vulnerability_class": "GCP_FIREWALL_OVER_EXPOSURE",
+    "format": "HCL",
+    "expected_engine_state": "UNSAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case22",
+    "file": "fixtures/phase12/gcp_corpus/case22_safe_firewall_explicit_deny.tf",
+    "category": "GCP_FIREWALL_SAFE",
+    "vulnerability_class": "GCP_FIREWALL_OVER_EXPOSURE",
+    "format": "HCL",
+    "expected_engine_state": "UNSAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case23",
+    "file": "fixtures/phase12/gcp_corpus/case23_unresolvable_missing_org_or_folder.tf",
+    "category": "GCP_UNRESOLVABLE_HIERARCHY",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "UNRESOLVABLE",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case24",
+    "file": "fixtures/phase12/gcp_corpus/case24_unresolvable_dynamic_missing_folder_ref.tf",
+    "category": "GCP_UNRESOLVABLE_HIERARCHY",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "UNRESOLVABLE",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case25",
+    "file": "fixtures/phase12/gcp_corpus/case25_workload_identity_owner_escalation.tf",
+    "category": "GCP_WORKLOAD_IDENTITY",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case26",
+    "file": "fixtures/phase12/gcp_corpus/case26_workload_identity_token_creator_chain.tf",
+    "category": "GCP_WORKLOAD_IDENTITY",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "SAT",
+    "ambiguity": { "is_ambiguous": false }
+  },
+  {
+    "corpus": "gcp_benchmark",
+    "case_id": "case27",
+    "file": "fixtures/phase12/gcp_corpus/case27_safe_workload_identity_viewer.tf",
+    "category": "GCP_WORKLOAD_IDENTITY_SAFE",
+    "vulnerability_class": "PRIVILEGE_ESCALATION_REACHABILITY",
+    "format": "HCL",
+    "expected_engine_state": "UNSAT",
+    "ambiguity": { "is_ambiguous": false }
+  }
+]
