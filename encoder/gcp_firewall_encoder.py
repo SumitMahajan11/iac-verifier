@@ -14,8 +14,14 @@ from parser.graph import GcpFirewallRule, Resource, ResourceGraph, ResourceRefer
 def parse_gcp_port_spec(port_spec: Any) -> List[Tuple[int, int]]:
     """
     Parses a GCP port specification into a list of (start_port, end_port) tuples.
-    Accepts integer (e.g. 22), string ("22", "80-443"), or comma-separated ports ("80,443").
+    Accepts integer (e.g. 22), string ("22", "80-443"), comma-separated ports ("80,443"),
+    or nested lists/tuples of the above.
     """
+    if isinstance(port_spec, (list, tuple)):
+        results = []
+        for item in port_spec:
+            results.extend(parse_gcp_port_spec(item))
+        return results
     if isinstance(port_spec, int):
         return [(port_spec, port_spec)]
     s = str(port_spec).strip()
