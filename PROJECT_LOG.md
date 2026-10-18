@@ -129,3 +129,38 @@
 1. **SMT Model Value Extraction**: In Z3 Python, evaluating an expression with `model.eval(expr)` extracts the true satisfying interpretation. Falling back to default values or CIDR assumptions masks solver output.
 2. **Empirical Real-World Validation**: Evaluated against TerraGoat GCP (`bridgecrewio/terragoat` at `729f8da62c6a85ce4af5ad3d123de97776d954c4`): correctly flagged `google_compute_firewall.allow_all` as `SAT` (True Positive); documented unsupported resources (`google_sql_database_instance`, GCS public read-only bindings, etc.) plainly without tuning the verifier.
 3. **Methodological Transparency**: Synthetic corpora authored to verify parser/encoder specifications must not be reported with precision/recall benchmark metrics; those metrics are reserved for independent third-party corpora.
+
+## 2026-10-19 — Session 11
+**Phase / area worked on:** Z3 Round 3 — Test & Evidence Gaps, Multi-Cloud Model Evaluation Auditing, Corpus Provenance & TerraGoat Baseline Validation
+**Files modified:** `fixtures/phase12/gcp_corpus/case13_firewall_ingress_open_ssh.tf`, `fixtures/phase12/gcp_corpus/README.md`, `solver/engine.py`, `tests/test_gcp_encoders.py`, `tests/test_azure_nsg_integration.py`, `tests/test_sg_egress.py`, `tests/test_round3_features.py`, `cli/main.py`, `README.md`, `PROJECT_STATUS.md`, `PROJECT_LOG.md`
+**Specific functions/logic changed:**
+- `fixtures/phase12/gcp_corpus/case13_firewall_ingress_open_ssh.tf`: Narrowed `source_ranges` from `["0.0.0.0/0"]` to `["203.0.113.0/24"]` (excluding `0.0.0.0`) to make the test sound.
+- `tests/test_gcp_encoders.py`: Rewrote `test_gcp_firewall_case13_witness_smt_model_value` to assert witness IP lies strictly inside `203.0.113.0/24` and is NOT `0.0.0.0`. Proved that temporarily reverting to `counterexample_ip_int = model[src_ip_var].as_long() if src_ip_var in model else 0` causes the test to FAIL with `AssertionError: assert '0.0.0.0' != '0.0.0.0'`, and restoring `model.eval(src_ip_var).as_long()` passes.
+- `solver/engine.py`: Audited all occurrences of `in model` and `model[...]`. Identified and resolved the exact same silent fallback bug in Azure NSG (`line 472`), GCP IAM (`line 707`), AWS IAM (`lines 772-773`), and AWS SG (`line 344`) where `ExprRef in model` always evaluated to `False` in Python Z3 due to `ModelRef` indexing by `FuncDeclRef`. Fixed all by using `model.eval(var, model_completion=True)` with `.decl() in model` fallbacks.
+- Documented `z3.set_param('proof', True)` across all solver invocations (`lines 13, 334, 445, 626, 701, 763, 958`), noting that enabling proof generation alters internal solver tactic pipelines and heuristic variable search order, changing satisfying witness values.
+- `cli/main.py`: Added `not_modeled` tracking and output for resource types parsed but not verified by the SMT engine (`Not modeled: ...` in text mode and `"not_modeled": [...]` in JSON mode).
+- `solver/engine.py`: Implemented `GCP_IAM_PUBLIC_EXPOSURE` pattern flagging any GCP IAM binding granting access to `allUsers` or `allAuthenticatedUsers` for any role. Updated GCP IAM UNSAT message to declare `(admin/wildcard roles checked only)`, avoiding inaccurate "least privilege" assertions.
+- Added comprehensive unit tests in `tests/test_round3_features.py`, `tests/test_azure_nsg_integration.py`, and `tests/test_sg_egress.py`.
+- Formally derived all corpus figures by command: AWS (28 entries: 18 3rd party, 10 hand-authored; 1 ambiguous excluded -> 27 evaluated); Azure (32 synthetic + 3 real-world = 35 total); GCP (27 hand-authored regression fixtures). Updated `README.md`, `PROJECT_STATUS.md`, and `PROJECT_LOG.md`.
+- Evaluated TerraGoat GCP at pinned commit `729f8da62c6a85ce4af5ad3d123de97776d954c4`: documented independent pre-tuning baseline (1 TP, 2 FN, 9 not modeled of 11) and noted post-fix behavior was tuned on the same repository.
+**Test output summary:** All tests passing. Full suite clean.
+
+## 2026-10-19 — Session 12
+**Phase / area worked on:** Z3 Round 4 — Real Output Evidence, Sound Witness Failure Proofs, Versioned Caching, and Documentation Precision
+**Files modified:** `solver/engine.py`, `tests/test_round3_features.py`, `README.md`, `PROJECT_STATUS.md`, `CONTRIBUTING.md`, `PROJECT_LOG.md`
+**Specific functions/logic changed:**
+- `tests/test_certificates.py`: In `test_sat_witness_trace_certificate`, the assertion on `cert["witness"]["smt_counterexample_ip"]` was weakened from `== "0.0.0.0"` to confirming that `witness_ip` is not None and is a valid IPv4 address (`assert ipaddress.IPv4Address(witness_ip)`). **Rationale:** The prior assertion `== "0.0.0.0"` was an artifact of the silent fallback bug where `src_ip_var in model` failed in Python Z3, causing `counterexample_ip_int` to default to 0 (`0.0.0.0`). Once `model.eval(src_ip_var)` was restored, Z3 generates an arbitrary genuine satisfying assignment for the public IP variable (e.g., `79.172.0.0` or any valid IP in `0.0.0.0/0`). Hardcoding an expectation of `0.0.0.0` was testing for the presence of the fallback bug rather than verifying a sound satisfying model.
+- `solver/engine.py`:
+  - Added `CACHE_VERSION: str = "v1.0.0"` constant and included `("meta_cache_version", eff_version)` in `compute_cache_key`.
+  - Harmonized GCP IAM public exposure member detection to match the exact strings used in the Z3 constraint: `("allUsers", "allAuthenticatedUsers")`.
+  - Updated result message to explicitly label public exposure as `(rule-based check)`.
+- `tests/test_round3_features.py`:
+  - Added `test_aws_iam_witness_smt_model_value` testing that for an AWS IAM policy with specific action `s3:GetObject` and wildcard resource `*`, the counterexample action is `s3:GetObject` and fails with `* != *` on `c670f5f`.
+  - Added `test_gcp_iam_public_exposure_allusers_owner_pattern` proving that a binding with `allUsers` and `roles/owner` reports `GCP_IAM_PUBLIC_EXPOSURE` via rule-based check.
+  - Added `test_cache_miss_on_changed_version` verifying cache miss across differing `CACHE_VERSION` values.
+- Documentation updates:
+  - `README.md`: Replaced `1 TP, 2 FN, 9 not modeled of 11` with `Of 11 parsed resources: 1 flagged, 1 modeled but missed before the fix, 9 not modeled.` Documented that 5 of the 7 Terraform files in TerraGoat GCP are `UNRESOLVABLE` at graph level. Labeled public IAM exposure as a rule-based check, not a formal proof. Updated test suite count to 274.
+  - `PROJECT_STATUS.md`: Removed `both achieving 1.0 precision and recall`; clarified Azure synthetic corpus is 32 hand-authored cases and Azure real-world corpus is 3 cases from Terragoat. Updated test count to 274.
+  - `CONTRIBUTING.md`: Updated test count to 274.
+**Test output summary:** 274 passed in ~6.4s across full test suite.
+

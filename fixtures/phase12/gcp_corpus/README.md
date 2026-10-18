@@ -42,7 +42,7 @@ The corpus is structured into 7 distinct categories with 27 individual cases:
 * `case26_workload_identity_token_creator_chain.tf`: Multi-hop Workload Identity chain: GKE KSA -> intermediate SA via `roles/iam.workloadIdentityUser` -> target Owner SA via `roles/iam.serviceAccountTokenCreator` (**SAT**).
 
 ### 5. Firewall Over-Exposure (True Positives: SAT)
-* `case13_firewall_ingress_open_ssh.tf`: Ingress firewall rule allowing public `0.0.0.0/0` access to sensitive TCP port 22 (SSH) (**SAT**).
+* `case13_firewall_ingress_open_ssh.tf`: Ingress firewall rule allowing public `203.0.113.0/24` access to sensitive TCP port 22 (SSH) (**SAT**).
 * `case14_firewall_ingress_open_rdp.tf`: Ingress firewall rule allowing public `0.0.0.0/0` access to sensitive TCP port 3389 (RDP) (**SAT**).
 * `case15_firewall_ingress_default_source_ranges.tf`: Ingress firewall rule with omitted `source_ranges` (defaulting to `0.0.0.0/0` per GCP specification) allowing database access (**SAT**).
 * `case16_firewall_ingress_broad_port_range.tf`: Ingress firewall rule allowing `0.0.0.0/0` access across broad port range 1000-5000 covering multiple sensitive ports (**SAT**).
