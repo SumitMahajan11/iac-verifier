@@ -90,8 +90,8 @@ def _compute_source_code_hash() -> str:
         try:
             with open(fpath, "rb") as f:
                 h.update(f.read())
-        except Exception:
-            pass
+        except Exception as e:
+            raise RuntimeError(f"Failed to read source file for hash computation: {fpath}") from e
     return h.hexdigest()
 
 

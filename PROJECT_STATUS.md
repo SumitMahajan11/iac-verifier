@@ -1,7 +1,7 @@
 # IaC Verifier — Project Status
 
 ## Current Phase
-**Current Status:** Fully Audited & Verified (263 Tests Passing across AWS, Azure, and GCP test suites)
+**Current Status:** Audited & Verified (276 Tests Passing across AWS, Azure, and GCP test suites)
 **Next Planned Phase:** None. Repository formally archived and shelved in production-verified state (complete multi-cloud formal verification across AWS, Azure, and GCP).
 
 ## Exit Criteria Status
@@ -9,7 +9,7 @@
 - [x] Phase 1: AST Parsing & Structural Resource Graph Engine
 - [x] Phase 2: Symbolic SMT Encoders & Hardened Solver Engine (Security Groups & IAM Wildcards)
 - [x] Phase 3: Cross-Account Privilege Escalation Reachability Engine (BMC SMT Solver)
-- [x] Phase 4: Hardened Benchmark Harness & Ground-Truth Labeled Public Corpora Evaluation (AWS Corpus: 28 total JSON entries / 27 evaluated cases + 1 ambiguous excluded fixture; 19 SAT, 6 UNSAT, 2 UNRESOLVABLE; 1.0 Precision, 1.0 Recall)
+- [x] Phase 4: Hardened Benchmark Harness & Ground-Truth Labeled Public Corpora Evaluation (AWS Corpus: 28 total JSON entries / 27 evaluated cases + 1 ambiguous excluded fixture; 19 SAT, 6 UNSAT, 2 UNRESOLVABLE evaluated against labeled ground-truth invariants)
 - [x] Phase 5: Multi-Cloud Expansion — Azure NSG SMT Priority & Explicit Allow/Deny Encoder (`encoder/azure_nsg_encoder.py`) [Fully Integrated with HCL Resource Graph, Multi-Port Unified UNSAT Proof Generation, Recursive Unresolved Gating]
 - [x] Phase 6: Azure RBAC Privilege Escalation Reachability Engine (`graph/azure_trust_graph.py`) [Precise Scope Inheritance, Resolved Role Names, AD Group Fail-Closed Gating]
 - [x] Phase 7: AST-Aware Auto-Repair Engine & Proof Certification (Format-preserving Lark AST node deletion)

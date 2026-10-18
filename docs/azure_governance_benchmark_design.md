@@ -7,10 +7,10 @@
 
 This document specifies the technical design for the next planned phase of the Z3-SMT-based IaC verifier: **Azure Governance Rule Set Integration and Multi-Cloud Benchmark Corpus Expansion**.
 
-Currently, the engine provides high-precision SMT verification for AWS (IAM escalation, SGs) and Azure (NSG rule precedence, RBAC trust reachability) across 195 tests with 90% code coverage. However, the existing Tier 1 ground-truth benchmark (27 cases with 1.0 precision/recall) is exclusively AWS/HCL-focused.
+Currently, the engine provides high-precision SMT verification for AWS (IAM escalation, SGs) and Azure (NSG rule precedence, RBAC trust reachability) across 195 tests with 90% code coverage. However, the existing Tier 1 ground-truth benchmark (27 evaluated cases against labeled invariants) is exclusively AWS/HCL-focused.
 
 This phase achieves two core objectives:
-1. **Ground-Truth Benchmark Corpus Expansion for Azure/ARM**: A two-part ground-truth dataset matching the rigor of the AWS corpus. This includes a 32-case synthetic corpus spanning both Terraform HCL and native ARM JSON formats across 4 distinct vulnerability categories (including 5 fail-closed `UNRESOLVABLE` dynamic function tests), and a real-world corpus manually sourced from Terragoat with independent manual ground truth labeling (3 cases: networking.tf, roles.tf, policies.tf; 1.0 Precision, 1.0 Recall). Scope inheritance misconfigurations (management group overrides/exemptions) have zero real-world open-source coverage in public vulnerable repos and are documented as a permanent corpus limitation.
+1. **Ground-Truth Benchmark Corpus Expansion for Azure/ARM**: A two-part ground-truth dataset matching the rigor of the AWS corpus. This includes a 32-case synthetic corpus spanning both Terraform HCL and native ARM JSON formats across 4 distinct vulnerability categories (including 5 fail-closed `UNRESOLVABLE` dynamic function tests), and a real-world corpus manually sourced from Terragoat with independent manual ground truth labeling (3 cases: networking.tf, roles.tf, policies.tf). Scope inheritance misconfigurations (management group overrides/exemptions) have zero real-world open-source coverage in public vulnerable repos and are documented as a permanent corpus limitation.
 2. **Azure Governance Rule Set Integration**: Symbolic SMT encoding of Azure Policy definitions and assignments (`azurerm_policy_assignment`, `azurerm_policy_definition`, `azurerm_management_group_policy_assignment`, ARM `Microsoft.Authorization/policyAssignments`), integrated cleanly into `solver/engine.py` and connected with the 4-level Azure scope hierarchy in `graph/azure_trust_graph.py`.
 
 ---
@@ -91,7 +91,7 @@ flowchart TD
 
 #### 1. Ground-Truth Benchmark Corpus for Azure/ARM (Synthetic & Real-World)
 
-To provide a credible, verifiable precision/recall claim (target: 1.0 precision, 1.0 recall) equivalent in rigor to the 28-case AWS corpus, the Azure ground-truth corpus consists of **32 synthetic real-world-like test cases** split across Terraform HCL and native ARM JSON, alongside a **real-world corpus** composed of templates from Terragoat (3 cases: networking.tf, roles.tf, policies.tf, with independent manual ground truth labeling). Both score 1.0 precision/recall side by side. Scope inheritance misconfigurations (management group overrides/exemptions) have zero real-world open-source coverage in public vulnerable repos (e.g. Terragoat, Sadcloud, AzureGoat) and represent a documented permanent corpus limitation.
+To provide a credible, verifiable evaluation framework equivalent in rigor to the 28-case AWS corpus, the Azure ground-truth corpus consists of **32 synthetic real-world-like test cases** split across Terraform HCL and native ARM JSON, alongside a **real-world corpus** composed of templates from Terragoat (3 cases: networking.tf, roles.tf, policies.tf, with independent manual ground truth labeling). Scope inheritance misconfigurations (management group overrides/exemptions) have zero real-world open-source coverage in public vulnerable repos (e.g. Terragoat, Sadcloud, AzureGoat) and represent a documented permanent corpus limitation.
 
 ##### Category Breakdown & Case Allocation
 

@@ -296,3 +296,16 @@ resource "google_compute_firewall" "allow_ssh" {
     assert key_orig != key_custom, "Cache key must differ when source hash changes"
     assert key_custom != key_custom2, "Cache key must differ between distinct source hashes"
 
+
+def test_source_code_hash_deterministic_and_valid():
+    """(Item 4) Test that SOURCE_CODE_HASH is a 64-char hex string and deterministic across calls."""
+    from solver.engine import SOURCE_CODE_HASH, _compute_source_code_hash
+
+    assert isinstance(SOURCE_CODE_HASH, str)
+    assert len(SOURCE_CODE_HASH) == 64
+    assert all(c in "0123456789abcdef" for c in SOURCE_CODE_HASH)
+
+    # Determinism check across two calls
+    hash_second_call = _compute_source_code_hash()
+    assert hash_second_call == SOURCE_CODE_HASH
+

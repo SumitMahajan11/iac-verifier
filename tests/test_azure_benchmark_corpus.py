@@ -2,7 +2,7 @@
 tests/test_azure_benchmark_corpus.py
 
 Unit test for evaluating the 27-case Azure Ground-Truth Benchmark Corpus using BenchmarkHarness.
-Verifies 1.0 Precision, 1.0 Recall, and 1.0 F1-Score across all 27 cases.
+Verifies precision, recall, and classification metrics across all 27 cases.
 """
 
 import os
