@@ -91,5 +91,8 @@ def test_sat_witness_trace_certificate():
     assert cert["status"] == "SAT"
     assert cert["resource_address"] == "aws_security_group.open_ssh"
     assert "witness" in cert
-    assert cert["witness"]["smt_counterexample_ip"] == "0.0.0.0"
+    import ipaddress
+    witness_ip = cert["witness"]["smt_counterexample_ip"]
+    assert witness_ip is not None
+    assert ipaddress.IPv4Address(witness_ip)
 

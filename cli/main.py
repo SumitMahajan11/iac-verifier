@@ -23,6 +23,39 @@ from solver.certificates import generate_certificate_from_result
 from solver.engine import VerificationEngine
 from solver.repair import AutoRepairEngine
 
+MODELED_RESOURCE_TYPES = {
+    # AWS
+    "aws_security_group",
+    "aws_security_group_rule",
+    "aws_iam_role",
+    "aws_iam_policy",
+    "aws_iam_role_policy",
+    "aws_iam_user_policy",
+    "aws_iam_group_policy",
+    "aws_s3_bucket_policy",
+    # Azure
+    "azurerm_network_security_group",
+    "azurerm_network_security_rule",
+    "azurerm_role_assignment",
+    "azurerm_role_definition",
+    # GCP
+    "google_compute_firewall",
+    "google_service_account",
+    "google_project",
+    "google_folder",
+    "google_organization",
+}
+
+
+def is_modeled_type(rtype: str) -> bool:
+    if rtype in MODELED_RESOURCE_TYPES:
+        return True
+    if rtype.startswith("google_") and "iam" in rtype:
+        return True
+    if "policy_assignment" in rtype.lower() or "policyassignments" in rtype.lower():
+        return True
+    return False
+
 
 def run_verify(target_path: str, json_output: bool = False, export_certificate_path: Optional[str] = None) -> int:
     """Runs verification on target Terraform HCL or ARM JSON template file or directory."""
@@ -48,10 +81,13 @@ def run_verify(target_path: str, json_output: bool = False, export_certificate_p
     certificates: List[Dict[str, Any]] = []
     has_sat = False
     has_unresolvable = False
+    all_parsed_types: Set[str] = set()
 
     for file_path in files_to_process:
         try:
             graph = parse_iac_file(file_path)
+            for r in graph.resources.values():
+                all_parsed_types.add(r.type)
             results = engine.verify_graph(graph)
 
             if graph.unresolved_resources():
@@ -94,10 +130,13 @@ def run_verify(target_path: str, json_output: bool = False, export_certificate_p
         with open(export_certificate_path, "w", encoding="utf-8") as f:
             json.dump(certificates if len(certificates) > 1 else (certificates[0] if certificates else {}), f, indent=2)
 
+    not_modeled_types = sorted([t for t in all_parsed_types if not is_modeled_type(t)])
+
     if json_output:
         print(json.dumps({
             "target": target_path,
             "total_verifications": len(overall_results),
+            "not_modeled": not_modeled_types,
             "results": overall_results
         }, indent=2))
     else:
@@ -107,6 +146,10 @@ def run_verify(target_path: str, json_output: bool = False, export_certificate_p
             addr = res.get("resource_address", res.get("file", "graph"))
             msg = res.get("message", "")
             print(f"[{status}] {addr}: {msg}")
+        if not_modeled_types:
+            print(f"Not modeled: {', '.join(not_modeled_types)}")
+        else:
+            print("Not modeled: none")
         if export_certificate_path:
             print(f"Exported {len(certificates)} proof certificate(s) to '{export_certificate_path}'")
 

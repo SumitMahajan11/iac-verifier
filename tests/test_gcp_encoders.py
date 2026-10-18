@@ -667,9 +667,10 @@ def test_unresolved_firewall_rule_produces_unresolvable_not_silent_sat_or_unsat(
 
 def test_gcp_firewall_case13_witness_smt_model_value():
     """
-    Verifies that for case13 (vulnerable public SSH ingress firewall), the verification result's
-    smt_counterexample_ip witness comes directly from the Z3 solver model satisfying assignment,
-    rather than defaulting to '0.0.0.0' or copying the CIDR string.
+    Verifies that for case13 (whose source_ranges 203.0.113.0/24 excludes 0.0.0.0),
+    the verification result's smt_counterexample_ip witness comes directly from the
+    Z3 solver model satisfying assignment, lies strictly inside 203.0.113.0/24,
+    and is NOT the 0.0.0.0 silent fallback.
     """
     import os
     from parser import parse_iac_file
@@ -687,12 +688,12 @@ def test_gcp_firewall_case13_witness_smt_model_value():
     assert res.pattern == "GCP_FIREWALL_OVER_EXPOSURE"
     witness_ip = res.witness.get("smt_counterexample_ip")
 
-    # Witness IP must be non-empty and must NOT be the 0.0.0.0 fallback
     assert witness_ip is not None
-    # Witness IP is verified against formula satisfiability below
+    assert witness_ip != "0.0.0.0", "Witness fell back silently to 0.0.0.0 instead of solver model"
 
-    # Must be a valid public IPv4 address satisfying the formula
     ip_obj = ipaddress.IPv4Address(witness_ip)
+    target_cidr = ipaddress.IPv4Network("203.0.113.0/24")
+    assert ip_obj in target_cidr, f"Witness {witness_ip} is outside expected CIDR {target_cidr}"
     assert not is_cidr_private(f"{witness_ip}/32")
 
     # Verify that the witness IP actually satisfies the symbolic formula
@@ -702,3 +703,30 @@ def test_gcp_firewall_case13_witness_smt_model_value():
     check_solver.add(formula)
     check_solver.add(src_ip_var == int(ip_obj))
     assert check_solver.check() == z3.sat
+
+def test_gcp_iam_witness_smt_model_value(tmp_path):
+    """Verifies that GCP IAM smt_counterexample_role witness comes from the Z3 solver model
+    and is NOT the wildcard '*' silent fallback."""
+    tf_file = tmp_path / "gcp_iam_role.tf"
+    tf_file.write_text('''
+resource "google_project_iam_binding" "owner_binding" {
+  project = "my-project"
+  role    = "roles/owner"
+  members = ["user:auditor@example.com"]
+}
+''', encoding="utf-8")
+
+    from parser import parse_iac_file
+    from solver.engine import VerificationEngine
+
+    graph = parse_iac_file(str(tf_file))
+    engine = VerificationEngine(use_cache=False)
+    results = engine.verify_graph(graph)
+
+    iam_results = [r for r in results if r.pattern == "GCP_IAM_WILDCARD_ALLOW"]
+    assert len(iam_results) == 1
+    res = iam_results[0]
+    assert res.status == "SAT"
+    witness_role = res.witness.get("smt_counterexample_role")
+    assert witness_role == "roles/owner", f"Expected roles/owner, got {witness_role}"
+

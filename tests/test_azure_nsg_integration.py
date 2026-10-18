@@ -430,5 +430,43 @@ resource "azurerm_network_security_group" "safe_nsg" {
     assert cert["unsat_proof"]["z3_proof_object_sexpr"] == res.z3_proof_sexpr
     assert len(cert["unsat_proof"]["z3_proof_object_sexpr"]) > 0
 
+def test_azure_nsg_witness_smt_model_value(temp_nsg_file):
+    """Verifies that Azure NSG smt_counterexample_ip witness comes from the Z3 solver model,
+    lies strictly inside the allowed non-zero CIDR, and is NOT the 0.0.0.0 silent fallback."""
+    import ipaddress
+    tf = """
+resource "azurerm_network_security_group" "vuln_nsg" {
+  name                = "vuln_nsg"
+  location            = "East US"
+  resource_group_name = "rg-test"
 
+  security_rule {
+    name                       = "allow_ssh_scoped"
+    priority                   = 100
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "22"
+    source_address_prefix      = "203.0.113.0/24"
+    destination_address_prefix = "*"
+  }
+}
+"""
+    f = temp_nsg_file(tf)
+    parsed = parse_file(f)
+    graph = build_graph(parsed, file_path=f)
+
+    engine = VerificationEngine(use_cache=False)
+    results = engine.verify_graph(graph)
+
+    assert len(results) == 1
+    res = results[0]
+    assert res.status == "SAT"
+    assert res.pattern == "NSG_OVER_EXPOSURE"
+    witness_ip = res.witness.get("smt_counterexample_ip")
+    assert witness_ip is not None
+    assert witness_ip != "0.0.0.0", "Azure NSG witness fell back silently to 0.0.0.0"
+    ip_obj = ipaddress.IPv4Address(witness_ip)
+    assert ip_obj in ipaddress.IPv4Network("203.0.113.0/24")
 

@@ -38,6 +38,7 @@ from parser.graph import (
     ResourceReference,
     SecurityGroupRule,
     AzureNsgRule,
+    GcpIamBinding,
     Unresolved,
 )
 from encoder.azure_nsg_encoder import AzureNSGEncoder
@@ -72,12 +73,16 @@ def _default_encoder(obj):
         return sorted(list(obj))
     return str(obj)
 
+CACHE_VERSION: str = "v1.0.0"
+
+
 def compute_cache_key(
     graph: ResourceGraph,
     resource_address: str,
     pattern: str,
     configured_cap: Optional[int] = None,
     entry_principal: Optional[str] = None,
+    version: Optional[str] = None,
 ) -> str:
     res_list = [resource_address]
     
@@ -103,7 +108,9 @@ def compute_cache_key(
         
         res_list = sorted(list(deps))
     
+    eff_version = version if version is not None else CACHE_VERSION
     state = [
+        ("meta_cache_version", eff_version),
         ("meta_pattern", pattern),
         ("meta_address", resource_address),
         ("meta_configured_cap", str(configured_cap)),
@@ -340,7 +347,10 @@ class VerificationEngine:
 
         if check_res == z3.sat:
             model = solver.model()
-            counterexample_ip_int = model[src_ip_var].as_long() if src_ip_var in model else 0
+            try:
+                counterexample_ip_int = model.eval(src_ip_var).as_long()
+            except Exception:
+                counterexample_ip_int = model[src_ip_var].as_long() if src_ip_var.decl() in model else 0
             counterexample_ip_str = str(ipaddress.IPv4Address(counterexample_ip_int))
 
             witness_rules = []
@@ -467,7 +477,10 @@ class VerificationEngine:
                     violating_ports.append(port)
                     if not counterexample_ip_str:
                         model = port_solver.model()
-                        counterexample_ip_int = model[ip_sym].as_long() if ip_sym in model else 0
+                        try:
+                            counterexample_ip_int = model.eval(ip_sym, model_completion=True).as_long()
+                        except Exception:
+                            counterexample_ip_int = model[ip_sym.decl()].as_long() if ip_sym.decl() in model else 0
                         counterexample_ip_str = str(ipaddress.IPv4Address(counterexample_ip_int))
 
             return VerificationResult(
@@ -680,6 +693,62 @@ class VerificationEngine:
     def verify_gcp_iam(
         self, resource: Resource, timeout_ms: Optional[int] = None
     ) -> Optional[VerificationResult]:
+        eff_timeout = timeout_ms or self.timeout_ms
+
+        # Check Pattern: GCP_IAM_PUBLIC_EXPOSURE
+        # Any GCP IAM binding granting access to allUsers or allAuthenticatedUsers for ANY role
+        members_list: List[str] = []
+        for rs in resource.rule_sources:
+            if isinstance(rs, GcpIamBinding) and rs.members:
+                for m in rs.members:
+                    if isinstance(m, str):
+                        members_list.append(m)
+        if not members_list:
+            raw_members = resource.attributes.get("members", [])
+            if isinstance(raw_members, list):
+                for m in raw_members:
+                    if isinstance(m, str):
+                        members_list.append(m)
+            raw_member = resource.attributes.get("member")
+            if isinstance(raw_member, str):
+                members_list.append(raw_member)
+
+        public_members = [
+            m for m in members_list
+            if m.strip() in ("allUsers", "allAuthenticatedUsers")
+        ]
+        if public_members:
+            exposed_member = public_members[0].strip()
+            role_val = resource.attributes.get("role")
+            role_str = str(role_val).strip() if role_val and not isinstance(role_val, Unresolved) else "unknown"
+
+            member_var = z3.String(f"gcp_iam_member_{resource.address}")
+            role_var = z3.String(f"gcp_iam_role_{resource.address}")
+            z3.set_param("proof", True)
+            solver = z3.Solver()
+            solver.add(member_var == z3.StringVal(exposed_member))
+            solver.add(z3.Or(
+                member_var == z3.StringVal("allUsers"),
+                member_var == z3.StringVal("allAuthenticatedUsers")
+            ))
+            solver.add(role_var == z3.StringVal(role_str))
+            check_res = self._check_solver_with_timeout(solver, eff_timeout)
+            if check_res == z3.sat:
+                model = solver.model()
+                witness_member = str(model.eval(member_var, model_completion=True)).strip('"')
+                witness_role = str(model.eval(role_var, model_completion=True)).strip('"')
+                return VerificationResult(
+                    status="SAT",
+                    resource_address=resource.address,
+                    pattern="GCP_IAM_PUBLIC_EXPOSURE",
+                    message=f"GCP IAM resource '{resource.address}' grants public exposure ({witness_member}) for role '{witness_role}' (rule-based check)",
+                    witness={
+                        "resource": resource.address,
+                        "exposed_member": witness_member,
+                        "smt_counterexample_role": witness_role,
+                    },
+                )
+
         encoded = encode_gcp_iam(resource)
 
         if isinstance(encoded, Unresolved):
@@ -694,14 +763,16 @@ class VerificationEngine:
 
         z3.set_param("proof", True)
         solver = z3.Solver()
-        eff_timeout = timeout_ms or self.timeout_ms
 
         solver.add(unsafe_formula)
         check_res = self._check_solver_with_timeout(solver, eff_timeout)
 
         if check_res == z3.sat:
             model = solver.model()
-            counterexample_role = str(model[role_var]) if role_var in model else "*"
+            try:
+                counterexample_role = str(model.eval(role_var, model_completion=True)).strip('"')
+            except Exception:
+                counterexample_role = str(model[role_var.decl()]).strip('"') if role_var.decl() in model else "*"
 
             return VerificationResult(
                 status="SAT",
@@ -726,7 +797,7 @@ class VerificationEngine:
                 status="UNSAT",
                 resource_address=resource.address,
                 pattern="GCP_IAM_WILDCARD_ALLOW",
-                message=f"GCP IAM resource '{resource.address}' is safe from high-privilege wildcard role permissions",
+                message=f"GCP IAM resource '{resource.address}' does not grant admin or wildcard roles (admin/wildcard roles checked only)",
                 z3_proof_sexpr=proof_str,
             )
 
@@ -766,8 +837,14 @@ class VerificationEngine:
 
         if check_res == z3.sat:
             model = solver.model()
-            action_counterexample = str(model[action_var]) if action_var in model else "*"
-            resource_counterexample = str(model[resource_var]) if resource_var in model else "*"
+            try:
+                action_counterexample = str(model.eval(action_var, model_completion=True)).strip('"')
+            except Exception:
+                action_counterexample = str(model[action_var.decl()]).strip('"') if action_var.decl() in model else "*"
+            try:
+                resource_counterexample = str(model.eval(resource_var, model_completion=True)).strip('"')
+            except Exception:
+                resource_counterexample = str(model[resource_var.decl()]).strip('"') if resource_var.decl() in model else "*"
 
             witness_stmts = []
             for stmt in resource.rule_sources:
