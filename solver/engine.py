@@ -632,7 +632,10 @@ class VerificationEngine:
 
         if check_res == z3.sat:
             model = solver.model()
-            counterexample_ip_int = model[src_ip_var].as_long() if src_ip_var in model else 0
+            try:
+                counterexample_ip_int = model.eval(src_ip_var).as_long()
+            except Exception:
+                counterexample_ip_int = model[src_ip_var].as_long() if src_ip_var.decl() in model else 0
             counterexample_ip_str = str(ipaddress.IPv4Address(counterexample_ip_int))
 
             return VerificationResult(

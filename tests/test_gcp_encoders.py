@@ -663,3 +663,42 @@ def test_unresolved_firewall_rule_produces_unresolvable_not_silent_sat_or_unsat(
     # Solver must have zero assertions added
     assert len(solver.assertions()) == 0
 
+
+
+def test_gcp_firewall_case13_witness_smt_model_value():
+    """
+    Verifies that for case13 (vulnerable public SSH ingress firewall), the verification result's
+    smt_counterexample_ip witness comes directly from the Z3 solver model satisfying assignment,
+    rather than defaulting to '0.0.0.0' or copying the CIDR string.
+    """
+    import os
+    from parser import parse_iac_file
+    from solver.engine import VerificationEngine
+    from encoder.sg_encoder import is_cidr_private
+
+    file_path = os.path.join(os.path.dirname(__file__), "..", "fixtures", "phase12", "gcp_corpus", "case13_firewall_ingress_open_ssh.tf")
+    graph = parse_iac_file(file_path)
+    engine = VerificationEngine(use_cache=False)
+    results = engine.verify_graph(graph)
+
+    assert len(results) == 1
+    res = results[0]
+    assert res.status == "SAT"
+    assert res.pattern == "GCP_FIREWALL_OVER_EXPOSURE"
+    witness_ip = res.witness.get("smt_counterexample_ip")
+
+    # Witness IP must be non-empty and must NOT be the 0.0.0.0 fallback
+    assert witness_ip is not None
+    assert witness_ip != "0.0.0.0"
+
+    # Must be a valid public IPv4 address satisfying the formula
+    ip_obj = ipaddress.IPv4Address(witness_ip)
+    assert not is_cidr_private(f"{witness_ip}/32")
+
+    # Verify that the witness IP actually satisfies the symbolic formula
+    res_obj = list(graph.resources.values())[0]
+    src_ip_var, formula = encode_gcp_firewall(res_obj)
+    check_solver = z3.Solver()
+    check_solver.add(formula)
+    check_solver.add(src_ip_var == int(ip_obj))
+    assert check_solver.check() == z3.sat
