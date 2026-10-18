@@ -62,13 +62,16 @@ def run_verify(target_path: str, json_output: bool = False, export_certificate_p
                     "message": "Graph contains unresolved dependencies or invalid template format"
                 })
 
-            # Graph-level privilege escalation check if IAM roles or Azure role assignments present
-            iam_roles = [r for r in graph.resources.values() if r.type == "aws_iam_role"]
-            azure_roles = [r for r in graph.resources.values() if r.type == "azurerm_role_assignment"]
-            if (len(iam_roles) >= 2 or len(azure_roles) >= 1) and not graph.unresolved_resources():
-                esc_eval = engine.verify_privilege_escalation(graph)
-                if esc_eval:
-                    results.append(esc_eval)
+            # Graph-level privilege escalation check if not already evaluated by verify_graph
+            has_escalation = any(r.pattern == "PRIVILEGE_ESCALATION_REACHABILITY" for r in results)
+            if not has_escalation and not graph.unresolved_resources():
+                has_aws_roles = len([r for r in graph.resources.values() if r.type == "aws_iam_role"]) >= 2
+                has_azure_roles = len([r for r in graph.resources.values() if r.type == "azurerm_role_assignment"]) >= 1
+                has_gcp_roles = any(r.type.startswith("google_") and ("iam" in r.type or r.type == "google_service_account") for r in graph.resources.values())
+                if has_aws_roles or has_azure_roles or has_gcp_roles:
+                    esc_eval = engine.verify_privilege_escalation(graph)
+                    if esc_eval:
+                        results.append(esc_eval)
             
             for res_eval in results:
                 overall_results.append(asdict(res_eval))
