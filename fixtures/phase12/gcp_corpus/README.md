@@ -8,8 +8,8 @@ This directory contains the **Phase 12 GCP Ground-Truth Benchmark Corpus**, comp
 > **Provenance & Empirical Boundary Statement:**
 > 
 > * **Hand-Authored Benchmark**: This corpus is **entirely hand-authored and synthetically constructed** to evaluate formal SMT verification and graph reasoning invariants for GCP.
-> * **Not Derived from External / Real-World Repositories**: This corpus is **NOT** derived from an external production or open-source module (such as Bridgecrew's Terragoat, where the GCP directory lacks IAM and firewall resources, focusing primarily on storage/SQL flags).
-> * **Claim Scoping Policy**: In accordance with the repository's strict evidence-gated claims policy, **do not claim "real-world validated" or "external benchmark verified" for GCP anywhere in project documentation**.
+> * **Not Derived from External / Real-World Repositories**: This corpus is **NOT** derived from an external production or open-source module.
+> * **Claim Scoping Policy**: This corpus is hand-authored; the one real-world GCP result is the TerraGoat section in the root README, with no precision/recall claimed.
 > * Empirical ground-truth evaluations are documented for AWS and Azure against their respective benchmark corpora (Terragoat, Sadcloud, and Phase 11 Azure Governance Ground Truth).
 > * GCP status is designated as **Tier 1 (Synthetically Verified / Experimental via Unit Tests & Hand-Authored Fixtures)**.
 

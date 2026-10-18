@@ -75,7 +75,7 @@ Static IaC verifier using Z3 for SMT-based reachability proofs on Terraform and 
 
 ## Verification & Testing
 
-* Full test suite: **276 passing tests** (`.\.venv\Scripts\python -m pytest -v`), 81% line coverage (source only), with CI enforcing `--cov-fail-under=85`.
+* Full test suite: 276 tests; 81% line coverage, source only. The CI gate (--cov=. --cov-fail-under=85) also counts test files and reads 88%; a source-only gate at 85% would currently fail.
 * Note: `.iac_cache/` is keyed by resource content hash, code version constant (`CACHE_VERSION`), and source code hash (`SOURCE_CODE_HASH` computed over `solver/`, `encoder/`, `parser/`, and `graph/` `*.py`) to prevent stale cached verdicts across solver/encoder changes.
 * Golden fixtures for SG over-exposure, adjacent CIDRs, IAM wildcard permissions, Deny narrowing, JSON unwrapping, direct privilege escalation, chained escalation, safe isolated graphs, realistic 3+ hop adversarial chains with blocked hops, unresolvable trust references, multi-rule vulnerability deletion, and deterministic minimal fix selection — across AWS, Azure, and GCP inputs.
 

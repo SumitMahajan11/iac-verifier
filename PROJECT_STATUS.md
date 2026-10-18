@@ -1,8 +1,8 @@
 # IaC Verifier — Project Status
 
 ## Current Phase
-**Current Status:** Audited & Verified (276 Tests Passing across AWS, Azure, and GCP test suites)
-**Next Planned Phase:** None. Repository formally archived and shelved in production-verified state (complete multi-cloud formal verification across AWS, Azure, and GCP).
+**Current Status:** 276 tests passing across AWS, Azure, and GCP test suites.
+**Next Planned Phase:** None. Repository formally archived (276 tests; AWS and Azure checked against third-party repos, GCP hand-authored + one real repo).
 
 ## Exit Criteria Status
 - [x] Phase 0: Project Scaffolding & Repository Governance Structure
@@ -29,8 +29,8 @@
 *Note on GCP Status: GCP support includes functional Z3 SMT encoders for GCP Firewalls (`encoder/gcp_firewall_encoder.py`) and GCP IAM (`encoder/gcp_iam_encoder.py`) wired into `solver/engine.py`, supported by `graph/gcp_trust_graph.py`'s multi-hop scope hierarchy walk (org -> folder -> project), Service Account TokenCreator impersonation chains (2-hop and 3-hop), and GKE Workload Identity federation with cycle detection and fail-closed Unresolved gating. Conformance is verified against a 27-case regression corpus (`fixtures/phase12/gcp_corpus/`, `fixtures/phase12/gcp_ground_truth.json`) via an automated test harness (`tests/test_gcp_benchmark_corpus.py`) with content-cache wiping and per-case validation. Across the GCP-related tests (unit, integration, and regression corpus tests), the suite passes cleanly (100%). **CRITICAL SCOPE BOUNDARY & PROVENANCE**: The synthetic GCP corpus is a **regression corpus (hand-authored, not independent)** designed for specification conformance; precision and recall claims are not reported for it because it is not an independent third-party benchmark.
 
 ## Test Suite Status
-- **Pass Count:** 275 passed in ~6.5s
-- **Line Coverage:** 88% overall across 275 tests
+- **Pass Count:** 276 passed in ~6.7s
+- **Line Coverage:** 88% overall across 276 tests (81% source only)
 - **Verification Command:** `python -m pytest --cov=. --cov-report=term-missing`
 
 
