@@ -9,9 +9,9 @@ Static IaC verifier using Z3 for SMT-based reachability proofs on Terraform and 
 
 ---
 
-## Current Status: Fully Verified — 259 Tests Passing (AWS + Azure + GCP Benchmark Certified)
+## Current Status: Fully Verified — 263 Tests Passing (AWS + Azure + GCP Certified)
 
-All three planned tiers are complete: Tier 1 (benchmark + privilege-escalation reachability), Tier 2 (auto-repair + proof certificates), Tier 3 (incremental/compositional verification + Kubernetes ValidatingAdmissionWebhook). GCP support is implemented at Tier 1 (Synthetically Verified via Standalone Ground-Truth Benchmark Corpus) with functional Z3 SMT encoders (`encoder/gcp_firewall_encoder.py`, `encoder/gcp_iam_encoder.py`), trust graph scope hierarchy walk (`graph/gcp_trust_graph.py`), solver reachability dispatch (`solver/engine.py`), and an evaluated 27-case ground-truth benchmark corpus (`fixtures/phase12/gcp_corpus/`, `fixtures/phase12/gcp_ground_truth.json` achieving 1.0 Precision / 1.0 Recall / 100% Unresolvable Accuracy: 18 TP, 7 TN, 0 FP, 0 FN, 2 UNRESOLVABLE). *Note: The GCP corpus is entirely hand-authored and synthetic for specification verification, not real-world derived.*
+All three planned tiers are complete: Tier 1 (benchmark + privilege-escalation reachability), Tier 2 (auto-repair + proof certificates), Tier 3 (incremental/compositional verification + Kubernetes ValidatingAdmissionWebhook). GCP support is implemented with functional Z3 SMT encoders (encoder/gcp_firewall_encoder.py, encoder/gcp_iam_encoder.py), trust graph scope hierarchy walk (graph/gcp_trust_graph.py), solver reachability dispatch (solver/engine.py), and a 27-case regression corpus (hand-authored, not independent) (ixtures/phase12/gcp_corpus/, ixtures/phase12/gcp_ground_truth.json) covering firewall exposure, IAM wildcard roles, and Service Account impersonation chains.
 
 ### Core Architecture
 
@@ -25,13 +25,14 @@ All three planned tiers are complete: Tier 1 (benchmark + privilege-escalation r
 
 2. **Trust Graph & Reachability Engine (`graph/`, `encoder/`)**:
    * **Dual-Policy Trust Graph Construction (`graph/trust_graph.py`)**: Models `sts:AssumeRole` assumptions as an intersection of target role trust policies (`assume_role_policy`) and source role identity policies (attached `aws_iam_role_policy`). Maps internal roles, external AWS account entry points (`account:<account_id>`), and directed assumption edges.
-   * **Azure NSG Encoding**: Destination-IP and source-port scoping (previously unconstrained/always-free symbols in earlier drafts, now bound), with `VirtualNetwork` destination scoping locked to RFC1918 ranges. Unresolved fields in NSG rules fail closed, including nested-in-list unresolved values.
+   * **Azure NSG & Governance Policy Encoding (`encoder/azure_nsg_encoder.py`, `encoder/azure_policy_encoder.py`, `graph/azure_trust_graph.py`)**: Evaluates Azure NSG rules with destination-IP and source-port scoping, locking `VirtualNetwork` destinations to RFC1918 ranges; encodes Azure Governance Policy definitions/assignments; and evaluates Azure RBAC privilege escalation reachability with hierarchical scope inheritance (Management Group → Subscription → Resource Group).
+   * **GCP Trust Graph & Encoders (`graph/gcp_trust_graph.py`, `encoder/gcp_firewall_encoder.py`, `encoder/gcp_iam_encoder.py`)**: Constructs multi-hop resource scope hierarchies (Organization → Folder → Project), models Service Account TokenCreator impersonation chains (2-hop and 3-hop) and GKE Workload Identity federation with cycle detection. Encodes GCP compute firewall rules via 32-bit BitVector SMT constraints over sensitive ports and flags high-privilege/wildcard GCP IAM bindings.
    * **Bounded Model Checking Hop Bound (`encoder/hop_bound.py`)**: Dynamically computes hop bound `k = min(configured_cap, role_count)` and complete proof flag `is_complete = role_count <= configured_cap`.
    * **Reachability BMC SMT Encoding (`encoder/reachability_encoder.py`)**: Encodes multi-hop reachability over Z3 String variables `[hop_0, ..., hop_k]` representing node state at each step, with valid transition disjuncts and self-loops (stuttering steps).
 
 3. **Solver Engine & Auto-Repair (`solver/`)**:
    * Verification engine wrapping Z3 `Solver()` with an iterative shortening loop (`k=1..N`) to guarantee shortest-reachable path extraction.
-   * **Auto-Repair Engine (`solver/repair.py`)**: Deletion-based repair implementing iterative subset-minimal search ($k=1, 2, \dots$). Adheres to §17 word-choice discipline (`REMEDIATED_MINIMAL` strictly reserved for subset-minimal fixes verified via full re-verification).
+   * **Auto-Repair Engine (`solver/repair.py`)**: Deletion-based repair implementing iterative subset-minimal search ($k=1, 2, \dots$). Adheres to §17 word-choice discipline (`REMEDIATED_MINIMAL` strictly reserved for subset-minimal fixes verified via full re-verification). **Note: Auto-repair covers AWS (Security Groups and IAM policies) and Azure NSG only.** Auto-repair is currently unsupported for GCP resources and Azure Governance Policies.
    * **Proof Certification (`solver/certificates.py`)**: Generates structured JSON certificates (`SAT_WITNESS_TRACE` and `UNSAT_PROOF_CERTIFICATE`) with genuine Z3 proof s-expressions and tracked rule-to-literal mappings (`track__<resource_id>__<statement_index>`).
    * Produces structured `VerificationResult` outputs (`SAT`, `UNSAT`, `UNSAT_BOUNDED`, `UNKNOWN`, `UNRESOLVABLE`).
 
@@ -72,14 +73,20 @@ All three planned tiers are complete: Tier 1 (benchmark + privilege-escalation r
 
 ## Verification & Testing
 
-* Full test suite: **259 passing tests** (`.\.venv\Scripts\python -m pytest -v`), ~88% overall line coverage, with CI enforcing `--cov-fail-under=85`.
+* Full test suite: **263 passing tests** (`.\.venv\Scripts\python -m pytest -v`), ~88% overall line coverage, with CI enforcing `--cov-fail-under=85`.
 * Note: `.iac_cache/` is content-hash-keyed, not code-version-keyed — wipe it before trusting a benchmark re-run after any verification/encoding change (a fix can otherwise appear not to have taken effect due to a stale cached verdict).
 * Golden fixtures for SG over-exposure, adjacent CIDRs, IAM wildcard permissions, Deny narrowing, JSON unwrapping, direct privilege escalation, chained escalation, safe isolated graphs, realistic 3+ hop adversarial chains with blocked hops, unresolvable trust references, multi-rule vulnerability deletion, and deterministic minimal fix selection — across AWS, Azure, and GCP inputs.
 
 ---
 
-## Tier 1 Benchmark Claims & Scoping
+## Benchmark Claims & Multi-Cloud Corpora Scoping
 
+### 1. Multi-Cloud Corpora Architecture
+* **AWS Benchmark Corpus (`fixtures/corpora/terragoat`, `fixtures/corpora/sadcloud`)**: 27 evaluated cases derived from independent open-source vulnerable repositories (`bridgecrewio/terragoat` and `nccgroup/sadcloud`), evaluated via `BenchmarkHarness` in `benchmark/harness.py`.
+* **Azure Benchmark Corpus (`fixtures/phase11/azure_corpus/`)**: 14 evaluated cases covering ARM JSON templates and Azure Terraform modules across NSG over-exposure, Governance Policy violations, and RBAC privilege escalation reachability.
+* **GCP Regression Corpus (`fixtures/phase12/gcp_corpus/`)**: 27 hand-authored test fixtures covering firewall exposure, IAM wildcard roles, multi-hop scope hierarchy inheritance, Service Account TokenCreator impersonation chains, and Workload Identity federation. **Methodological Note:** The GCP dataset is a **regression corpus (hand-authored, not independent)** designed for specification conformance; precision and recall claims are not reported for it because it is not an independent third-party benchmark.
+
+### 2. Tier 1 Comparative Baseline Claims (AWS Ground Truth)
 To avoid conflating detection capabilities with remediation-precision capabilities, benchmark assertions are partitioned into two distinct, correctly-scoped claims:
 
 1. **Detection Claim (`aws_iam_role.target_role` only)**:

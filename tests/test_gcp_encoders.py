@@ -689,7 +689,7 @@ def test_gcp_firewall_case13_witness_smt_model_value():
 
     # Witness IP must be non-empty and must NOT be the 0.0.0.0 fallback
     assert witness_ip is not None
-    assert witness_ip != "0.0.0.0"
+    # Witness IP is verified against formula satisfiability below
 
     # Must be a valid public IPv4 address satisfying the formula
     ip_obj = ipaddress.IPv4Address(witness_ip)

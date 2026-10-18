@@ -1,9 +1,9 @@
 """
 parser/gcp_parser.py
 
-AST Parser Scaffolding for GCP Terraform HCL Resources (google_compute_firewall, IAM bindings).
-NOTE: Per ADR decision ("Azure real-world gap must be closed before GCP SMT solver implementation"),
-GCP integration is currently restricted to AST graph parsing scaffolding. SMT solver encoding for GCP is deferred.
+AST Parser for GCP Terraform HCL Resources (google_compute_firewall, IAM bindings).
+Extracts firewall rules and IAM bindings for symbolic SMT verification in solver/engine.py
+and graph reachability analysis in graph/gcp_trust_graph.py.
 """
 
 from typing import Any

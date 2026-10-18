@@ -115,3 +115,17 @@
    - **For `Allow` statements**: `PrefixOf("ec2:Describe", action_var)` over-approximates allowed actions by including all `ec2:Describe...` calls, which is conservative (fail-safe) for vulnerability discovery.
    - **For `NotAction` statements**: `PrefixOf` maintains exact semantic fidelity to AWS IAM authorization semantics. Reverting trailing verb wildcards in `NotAction` to exact string matching or `Unresolved` would cause the verifier to diverge from real AWS IAM authorization behavior.
    - **For True Mid-String Globs (`s3:Get*Object`)**: Mid-string wildcards cannot be represented via `PrefixOf`. Falling through to literal string match (`action == "s3:Get*Object"`) would introduce silent false negatives. The verifier strictly returns `Unresolved` (fail closed).
+
+## 2026-10-18 — Session 10
+**Phase / area worked on:** Z3 Round 2 — SMT Witness Model Accuracy, CLI Escalation Verification, Real-World GCP Validation & Docs Alignment
+**Files modified:** `solver/engine.py`, `tests/test_gcp_encoders.py`, `cli/main.py`, `tests/test_cli_escalation.py`, `parser/gcp_parser.py`, `README.md`, `CONTRIBUTING.md`, `PROJECT_STATUS.md`, `PROJECT_LOG.md`
+**Specific functions/logic changed:** 
+- `solver/engine.py`: Fixed SMT counterexample IP model extraction for GCP firewalls (`solver/engine.py:635`). The prior check `src_ip_var in model` failed in Z3 Python (where models index by `FuncDeclRef`, causing `ExprRef in model` to evaluate `False` via `__iter__` and fall back to `0.0.0.0`). Replaced with `model.eval(src_ip_var).as_long()` so the counterexample IP matches the actual satisfying assignment from Z3. Added unit test `test_gcp_firewall_case13_witness_smt_model_value` in `tests/test_gcp_encoders.py`.
+- `cli/main.py`: Reconciled privilege escalation dispatch. Evaluated CLI verification on 2-hop, 3-hop, and safe GCP fixtures against engine-level results; confirmed engine already runs Pattern 5 (`PRIVILEGE_ESCALATION_REACHABILITY`) across multi-cloud graphs, and deduplicated the trailing manual privilege escalation invocation in `cli/main.py` while ensuring GCP roles are tracked alongside AWS and Azure. Added integration tests in `tests/test_cli_escalation.py`.
+- `parser/gcp_parser.py`: Replaced obsolete scaffolding docstring that claimed SMT solver encoding was deferred.
+- `README.md`, `CONTRIBUTING.md`, `PROJECT_STATUS.md`: Explicitly documented that automated repair covers AWS (Security Groups and IAM policies) and Azure NSG only; reframed synthetic GCP corpus as a "regression corpus (hand-authored, not independent)" and removed precision/recall claims for it; updated test count to 263 across documentation files.
+**Test output summary:** 263 passed in ~5.4s.
+**Design Decisions & First-Principles Rationale:**
+1. **SMT Model Value Extraction**: In Z3 Python, evaluating an expression with `model.eval(expr)` extracts the true satisfying interpretation. Falling back to default values or CIDR assumptions masks solver output.
+2. **Empirical Real-World Validation**: Evaluated against TerraGoat GCP (`bridgecrewio/terragoat` at `729f8da62c6a85ce4af5ad3d123de97776d954c4`): correctly flagged `google_compute_firewall.allow_all` as `SAT` (True Positive); documented unsupported resources (`google_sql_database_instance`, GCS public read-only bindings, etc.) plainly without tuning the verifier.
+3. **Methodological Transparency**: Synthetic corpora authored to verify parser/encoder specifications must not be reported with precision/recall benchmark metrics; those metrics are reserved for independent third-party corpora.

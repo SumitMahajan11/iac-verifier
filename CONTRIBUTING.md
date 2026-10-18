@@ -53,7 +53,7 @@ Run the full test suite using `pytest`:
 ```bash
 pytest -v
 ```
-All 259 unit and integration tests must pass cleanly prior to submitting changes.
+All 263 unit and integration tests must pass cleanly prior to submitting changes.
 If your change touches verification/encoding logic, delete `.iac_cache/` before re-running the suite — it's keyed by resource content hash, not code version, and can mask whether a fix actually worked.
 
 ### Running the Live Kubernetes Webhook Test (via KinD)
