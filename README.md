@@ -9,9 +9,11 @@ Static IaC verifier using Z3 for SMT-based reachability proofs on Terraform and 
 
 ---
 
-## Current Status: Fully Verified — 274 Tests Passing (AWS + Azure + GCP Certified)
+## Current Status: 275 Tests Passing
 
-All three planned tiers are complete: Tier 1 (benchmark + privilege-escalation reachability), Tier 2 (auto-repair + proof certificates), Tier 3 (incremental/compositional verification + Kubernetes ValidatingAdmissionWebhook). GCP support is implemented with functional Z3 SMT encoders (encoder/gcp_firewall_encoder.py, encoder/gcp_iam_encoder.py), trust graph scope hierarchy walk (graph/gcp_trust_graph.py), solver reachability dispatch (solver/engine.py), and a 27-case regression corpus (hand-authored, not independent) (ixtures/phase12/gcp_corpus/, ixtures/phase12/gcp_ground_truth.json) covering firewall exposure, IAM wildcard roles, and Service Account impersonation chains.
+* **AWS**: Checked against third-party repositories (18 cases: 15 Sadcloud, 3 TerraGoat) plus 9 evaluated hand-authored project fixtures (1 ambiguous excluded; 27 evaluated cases total).
+* **Azure**: Checked against third-party repositories (3 cases from TerraGoat: `networking.tf`, `roles.tf`, `policies.tf`) plus 32 author-written synthetic cases.
+* **GCP**: Hand-authored regression corpus (27 cases) + one real repo (TerraGoat: 11 resources: 1 flagged, 1 modeled but missed before fix, 9 not modeled).
 
 ### Core Architecture
 
@@ -73,8 +75,8 @@ All three planned tiers are complete: Tier 1 (benchmark + privilege-escalation r
 
 ## Verification & Testing
 
-* Full test suite: **274 passing tests** (`.\.venv\Scripts\python -m pytest -v`), ~88% overall line coverage, with CI enforcing `--cov-fail-under=85`.
-* Note: `.iac_cache/` is keyed by content hash and code version constant (`CACHE_VERSION`) to prevent stale cached verdicts across solver/encoder changes.
+* Full test suite: **275 passing tests** (`.\.venv\Scripts\python -m pytest -v`), ~88% overall line coverage, with CI enforcing `--cov-fail-under=85`.
+* Note: `.iac_cache/` is keyed by resource content hash, code version constant (`CACHE_VERSION`), and source code hash (`SOURCE_CODE_HASH` computed over `solver/`, `encoder/`, `parser/`, and `graph/` `*.py`) to prevent stale cached verdicts across solver/encoder changes.
 * Golden fixtures for SG over-exposure, adjacent CIDRs, IAM wildcard permissions, Deny narrowing, JSON unwrapping, direct privilege escalation, chained escalation, safe isolated graphs, realistic 3+ hop adversarial chains with blocked hops, unresolvable trust references, multi-rule vulnerability deletion, and deterministic minimal fix selection — across AWS, Azure, and GCP inputs.
 
 ---
@@ -88,9 +90,9 @@ All three planned tiers are complete: Tier 1 (benchmark + privilege-escalation r
 
 ### 2. Independent Real-World GCP Validation (TerraGoat Baseline)
 * Evaluated against third-party vulnerable GCP infrastructure in `bridgecrewio/terragoat` (pinned commit `729f8da62c6a85ce4af5ad3d123de97776d954c4`, directory `terraform/gcp`).
-* **Independent Pre-Tuning Baseline**: Of 11 parsed resources: 1 flagged, 1 modeled but missed before the fix, 9 not modeled. At graph level, 5 of the 7 Terraform files (`big_data.tf`, `gcs.tf`, `gke.tf`, `instances.tf`, `networks.tf`) are UNRESOLVABLE:
+* **Independent Pre-Tuning Baseline**: Of 11 parsed resources: 1 flagged, 1 modeled but missed before the fix, 9 not modeled. At graph level, 5 of the 7 Terraform files (`big_data.tf`, `gcs.tf`, `gke.tf`, `instances.tf`, `networks.tf`) are UNRESOLVABLE (note that "5 of 7 files UNRESOLVABLE" is per file, and individual resources in those files can still be flagged, such as `google_compute_firewall.allow_all` in `networks.tf`):
   * **1 Flagged**: `google_compute_firewall.allow_all` correctly flagged SAT for public exposure (`0.0.0.0/0`) on TCP ports `0-65535` (`GCP_FIREWALL_OVER_EXPOSURE`).
-  * **1 Modeled but Missed Before Fix**: `google_storage_bucket_iam_binding.allow_public_read` (public read access granted to `allUsers` missed pre-tuning due to evaluation against admin/wildcard roles rather than public exposure).
+  * **1 Modeled but Missed Before Fix**: `google_storage_bucket_iam_binding.allow_public_read` (public read access granted to `allUsers` missed pre-tuning due to evaluation against admin/wildcard roles rather than public exposure; the pre-fix run printed: `[UNSAT] google_storage_bucket_iam_binding.allow_public_read: GCP IAM resource 'google_storage_bucket_iam_binding.allow_public_read' is safe from high-privilege wildcard role permissions`).
   * **9 Not Modeled**: 9 resources parsed but not verified by the SMT engine (`google_bigquery_dataset`, `google_compute_disk`, `google_compute_instance`, `google_compute_network`, `google_compute_subnetwork`, `google_container_cluster`, `google_container_node_pool`, `google_sql_database_instance`, `google_storage_bucket`).
 * **Post-Fix Tuning Note**: Support for public IAM exposure (`GCP_IAM_PUBLIC_EXPOSURE` matching `allUsers`/`allAuthenticatedUsers`) is a rule-based check, not a formal proof, implemented post-hoc to detect `allow_public_read`. Post-fix behavior was tuned on the same repository (`bridgecrewio/terragoat`).
 

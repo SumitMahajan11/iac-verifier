@@ -182,7 +182,7 @@ resource "aws_iam_policy" "scoped_action_policy" {
 
 
 def test_gcp_iam_public_exposure_allusers_owner_pattern(tmp_path):
-    """(Item 4) Test that a GCP IAM binding with both allUsers and roles/owner reports GCP_IAM_PUBLIC_EXPOSURE."""
+    """(Item 5) Test that a GCP IAM binding with both allUsers and roles/owner reports BOTH GCP_IAM_PUBLIC_EXPOSURE and GCP_IAM_WILDCARD_ALLOW."""
     tf_file = tmp_path / "public_owner.tf"
     tf_file.write_text("""
 resource "google_project_iam_binding" "public_owner" {
@@ -197,17 +197,20 @@ resource "google_project_iam_binding" "public_owner" {
     results = engine.verify_graph(graph)
 
     binding_results = [r for r in results if r.resource_address == "google_project_iam_binding.public_owner"]
-    assert len(binding_results) == 1
-    res = binding_results[0]
-    print(f"\nReported Pattern: {res.pattern}")
-    print(f"Status: {res.status}")
-    print(f"Message: {res.message}")
-    print(f"Witness: {res.witness}")
-    assert res.status == "SAT"
-    assert res.pattern == "GCP_IAM_PUBLIC_EXPOSURE"
-    assert "rule-based check" in res.message
-    assert res.witness["exposed_member"] == "allUsers"
-    assert res.witness["smt_counterexample_role"] == "roles/owner"
+    assert len(binding_results) == 2
+    patterns = {r.pattern: r for r in binding_results}
+    assert "GCP_IAM_PUBLIC_EXPOSURE" in patterns
+    assert "GCP_IAM_WILDCARD_ALLOW" in patterns
+
+    res_pub = patterns["GCP_IAM_PUBLIC_EXPOSURE"]
+    assert res_pub.status == "SAT"
+    assert "rule-based check" in res_pub.message
+    assert res_pub.witness["exposed_member"] == "allUsers"
+    assert res_pub.witness["smt_counterexample_role"] == "roles/owner"
+
+    res_wild = patterns["GCP_IAM_WILDCARD_ALLOW"]
+    assert res_wild.status == "SAT"
+    assert res_wild.witness["smt_counterexample_role"] == "roles/owner"
 
 
 def test_cache_miss_on_changed_version(tmp_path, monkeypatch):
@@ -259,4 +262,37 @@ resource "google_compute_firewall" "allow_ssh" {
     res2 = engine_v2.verify_graph(graph)
     assert len(res2) == 1
     assert cache.get(key_v2) is not None
+
+
+def test_cache_key_different_on_source_hash(tmp_path):
+    """(Item 3) Test that a different source hash produces a different cache key."""
+    from solver.engine import compute_cache_key, SOURCE_CODE_HASH
+
+    assert isinstance(SOURCE_CODE_HASH, str)
+    assert len(SOURCE_CODE_HASH) == 64
+
+    tf_file = tmp_path / "cached_resource.tf"
+    tf_file.write_text("""
+resource "google_compute_firewall" "allow_ssh" {
+  name      = "allow-ssh"
+  network   = "default"
+  direction = "INGRESS"
+  source_ranges = ["0.0.0.0/0"]
+  allow {
+    protocol = "tcp"
+    ports    = ["22"]
+  }
+}
+""", encoding="utf-8")
+
+    graph = parse_iac_file(str(tf_file))
+    addr = "google_compute_firewall.allow_ssh"
+    pattern = "GCP_FIREWALL_OVER_EXPOSURE"
+
+    key_orig = compute_cache_key(graph, addr, pattern)
+    key_custom = compute_cache_key(graph, addr, pattern, source_hash="0" * 64)
+    key_custom2 = compute_cache_key(graph, addr, pattern, source_hash="1" * 64)
+
+    assert key_orig != key_custom, "Cache key must differ when source hash changes"
+    assert key_custom != key_custom2, "Cache key must differ between distinct source hashes"
 

@@ -29,8 +29,8 @@
 *Note on GCP Status: GCP support includes functional Z3 SMT encoders for GCP Firewalls (`encoder/gcp_firewall_encoder.py`) and GCP IAM (`encoder/gcp_iam_encoder.py`) wired into `solver/engine.py`, supported by `graph/gcp_trust_graph.py`'s multi-hop scope hierarchy walk (org -> folder -> project), Service Account TokenCreator impersonation chains (2-hop and 3-hop), and GKE Workload Identity federation with cycle detection and fail-closed Unresolved gating. Conformance is verified against a 27-case regression corpus (`fixtures/phase12/gcp_corpus/`, `fixtures/phase12/gcp_ground_truth.json`) via an automated test harness (`tests/test_gcp_benchmark_corpus.py`) with content-cache wiping and per-case validation. Across the GCP-related tests (unit, integration, and regression corpus tests), the suite passes cleanly (100%). **CRITICAL SCOPE BOUNDARY & PROVENANCE**: The synthetic GCP corpus is a **regression corpus (hand-authored, not independent)** designed for specification conformance; precision and recall claims are not reported for it because it is not an independent third-party benchmark.
 
 ## Test Suite Status
-- **Pass Count:** 274 passed in ~6.4s
-- **Line Coverage:** 88% overall across 274 tests
+- **Pass Count:** 275 passed in ~6.5s
+- **Line Coverage:** 88% overall across 275 tests
 - **Verification Command:** `python -m pytest --cov=. --cov-report=term-missing`
 
 

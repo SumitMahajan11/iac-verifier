@@ -53,8 +53,8 @@ Run the full test suite using `pytest`:
 ```bash
 pytest -v
 ```
-All 274 unit and integration tests must pass cleanly prior to submitting changes.
-If your change touches verification/encoding logic, `.iac_cache/` is keyed by resource content hash and code version (`CACHE_VERSION`), but can also be manually deleted before re-running the suite to verify cold-cache behavior.
+All 275 unit and integration tests must pass cleanly prior to submitting changes.
+If your change touches verification/encoding logic, `.iac_cache/` is keyed by resource content hash, code version (`CACHE_VERSION`), and source code hash (`SOURCE_CODE_HASH` computed over `solver/`, `encoder/`, `parser/`, and `graph/`), but can also be manually deleted before re-running the suite to verify cold-cache behavior.
 
 ### Running the Live Kubernetes Webhook Test (via KinD)
 To verify the `ValidatingAdmissionWebhook` end-to-end in a real local Kubernetes cluster:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import ipaddress
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 import z3
 import json
 import hashlib
@@ -73,6 +73,29 @@ def _default_encoder(obj):
         return sorted(list(obj))
     return str(obj)
 
+def _compute_source_code_hash() -> str:
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    target_dirs = ["solver", "encoder", "parser", "graph"]
+    h = hashlib.sha256()
+    py_files = []
+    for d in sorted(target_dirs):
+        dir_path = os.path.join(base_dir, d)
+        if os.path.exists(dir_path):
+            for root, _, files in os.walk(dir_path):
+                for f in sorted(files):
+                    if f.endswith(".py"):
+                        py_files.append(os.path.join(root, f))
+    py_files.sort()
+    for fpath in py_files:
+        try:
+            with open(fpath, "rb") as f:
+                h.update(f.read())
+        except Exception:
+            pass
+    return h.hexdigest()
+
+
+SOURCE_CODE_HASH: str = _compute_source_code_hash()
 CACHE_VERSION: str = "v1.0.0"
 
 
@@ -83,6 +106,7 @@ def compute_cache_key(
     configured_cap: Optional[int] = None,
     entry_principal: Optional[str] = None,
     version: Optional[str] = None,
+    source_hash: Optional[str] = None,
 ) -> str:
     res_list = [resource_address]
     
@@ -109,8 +133,10 @@ def compute_cache_key(
         res_list = sorted(list(deps))
     
     eff_version = version if version is not None else CACHE_VERSION
+    eff_source_hash = source_hash if source_hash is not None else SOURCE_CODE_HASH
     state = [
         ("meta_cache_version", eff_version),
+        ("meta_source_hash", eff_source_hash),
         ("meta_pattern", pattern),
         ("meta_address", resource_address),
         ("meta_configured_cap", str(configured_cap)),
@@ -132,22 +158,27 @@ class VerificationCache:
         if not os.path.exists(self.cache_dir):
             os.makedirs(self.cache_dir, exist_ok=True)
 
-    def get(self, key: str) -> Optional[VerificationResult]:
+    def get(self, key: str) -> Union[Optional[VerificationResult], List[VerificationResult]]:
         path = os.path.join(self.cache_dir, f"{key}.json")
         if os.path.exists(path):
             try:
                 with open(path, "r") as f:
                     data = json.load(f)
+                    if isinstance(data, list):
+                        return [VerificationResult(**item) for item in data]
                     return VerificationResult(**data)
             except Exception:
                 pass
         return None
 
-    def put(self, key: str, result: VerificationResult):
+    def put(self, key: str, result: Union[VerificationResult, List[VerificationResult]]):
         path = os.path.join(self.cache_dir, f"{key}.json")
         try:
             with open(path, "w") as f:
-                json.dump(dataclasses.asdict(result), f, indent=2)
+                if isinstance(result, list):
+                    json.dump([dataclasses.asdict(r) for r in result], f, indent=2)
+                else:
+                    json.dump(dataclasses.asdict(result), f, indent=2)
         except Exception:
             pass
 
@@ -298,7 +329,10 @@ class VerificationEngine:
                     if res and self.cache and cache_key:
                         self.cache.put(cache_key, res)
                 if res:
-                    results.append(res)
+                    if isinstance(res, list):
+                        results.extend(res)
+                    else:
+                        results.append(res)
 
         # Detect provider and build appropriate trust graph
         has_aws = any(r.type.startswith("aws_") for r in graph.resources.values())
@@ -692,8 +726,9 @@ class VerificationEngine:
 
     def verify_gcp_iam(
         self, resource: Resource, timeout_ms: Optional[int] = None
-    ) -> Optional[VerificationResult]:
+    ) -> Union[Optional[VerificationResult], List[VerificationResult]]:
         eff_timeout = timeout_ms or self.timeout_ms
+        res_list: List[VerificationResult] = []
 
         # Check Pattern: GCP_IAM_PUBLIC_EXPOSURE
         # Any GCP IAM binding granting access to allUsers or allAuthenticatedUsers for ANY role
@@ -737,7 +772,7 @@ class VerificationEngine:
                 model = solver.model()
                 witness_member = str(model.eval(member_var, model_completion=True)).strip('"')
                 witness_role = str(model.eval(role_var, model_completion=True)).strip('"')
-                return VerificationResult(
+                res_list.append(VerificationResult(
                     status="SAT",
                     resource_address=resource.address,
                     pattern="GCP_IAM_PUBLIC_EXPOSURE",
@@ -747,17 +782,19 @@ class VerificationEngine:
                         "exposed_member": witness_member,
                         "smt_counterexample_role": witness_role,
                     },
-                )
+                ))
 
         encoded = encode_gcp_iam(resource)
 
         if isinstance(encoded, Unresolved):
-            return VerificationResult(
-                status="UNRESOLVABLE",
-                resource_address=resource.address,
-                pattern="GCP_IAM_WILDCARD_ALLOW",
-                message=f"Unable to verify GCP IAM due to unresolved data: {encoded.reason}",
-            )
+            if not res_list:
+                return VerificationResult(
+                    status="UNRESOLVABLE",
+                    resource_address=resource.address,
+                    pattern="GCP_IAM_WILDCARD_ALLOW",
+                    message=f"Unable to verify GCP IAM due to unresolved data: {encoded.reason}",
+                )
+            return res_list
 
         role_var, unsafe_formula = encoded
 
@@ -774,7 +811,7 @@ class VerificationEngine:
             except Exception:
                 counterexample_role = str(model[role_var.decl()]).strip('"') if role_var.decl() in model else "*"
 
-            return VerificationResult(
+            wildcard_res = VerificationResult(
                 status="SAT",
                 resource_address=resource.address,
                 pattern="GCP_IAM_WILDCARD_ALLOW",
@@ -784,34 +821,42 @@ class VerificationEngine:
                     "smt_counterexample_role": counterexample_role,
                 },
             )
+            if res_list:
+                res_list.append(wildcard_res)
+                return res_list
+            return wildcard_res
 
         elif check_res == z3.unsat:
-            proof_str = None
-            try:
-                if solver.proof() is not None:
-                    proof_str = str(solver.proof().sexpr())
-            except Exception:
+            if not res_list:
                 proof_str = None
+                try:
+                    if solver.proof() is not None:
+                        proof_str = str(solver.proof().sexpr())
+                except Exception:
+                    proof_str = None
 
-            return VerificationResult(
-                status="UNSAT",
-                resource_address=resource.address,
-                pattern="GCP_IAM_WILDCARD_ALLOW",
-                message=f"GCP IAM resource '{resource.address}' does not grant admin or wildcard roles (admin/wildcard roles checked only)",
-                z3_proof_sexpr=proof_str,
-            )
+                return VerificationResult(
+                    status="UNSAT",
+                    resource_address=resource.address,
+                    pattern="GCP_IAM_WILDCARD_ALLOW",
+                    message=f"GCP IAM resource '{resource.address}' does not grant admin or wildcard roles (admin/wildcard roles checked only)",
+                    z3_proof_sexpr=proof_str,
+                )
+            return res_list
 
         else:
-            reason = solver.reason_unknown()
-            is_timeout = reason in ("timeout", "interrupted", "canceled")
-            status = "TIMEOUT" if is_timeout else "UNKNOWN"
-            msg = f"Z3 solver timed out for GCP IAM resource '{resource.address}'" if is_timeout else f"Z3 solver returned UNKNOWN for GCP IAM resource '{resource.address}'"
-            return VerificationResult(
-                status=status,
-                resource_address=resource.address,
-                pattern="GCP_IAM_WILDCARD_ALLOW",
-                message=msg,
-            )
+            if not res_list:
+                reason = solver.reason_unknown()
+                is_timeout = reason in ("timeout", "interrupted", "canceled")
+                status = "TIMEOUT" if is_timeout else "UNKNOWN"
+                msg = f"Z3 solver timed out for GCP IAM resource '{resource.address}'" if is_timeout else f"Z3 solver returned UNKNOWN for GCP IAM resource '{resource.address}'"
+                return VerificationResult(
+                    status=status,
+                    resource_address=resource.address,
+                    pattern="GCP_IAM_WILDCARD_ALLOW",
+                    message=msg,
+                )
+            return res_list
 
     def verify_iam_policy(
         self, resource: Resource, timeout_ms: Optional[int] = None
@@ -1199,7 +1244,10 @@ class VerificationEngine:
                     if res:
                         if self.cache:
                             self.cache.put(cache_key, res)
-                        results.append(res)
+                        if isinstance(res, list):
+                            results.extend(res)
+                        else:
+                            results.append(res)
 
                         
         # Privilege escalation is global, if its cache key changed, re-run
