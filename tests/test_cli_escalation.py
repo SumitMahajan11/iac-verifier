@@ -12,7 +12,7 @@ import os
 import sys
 from unittest.mock import patch
 
-from cli.main import run_verify
+from cli.main import run_verify, run_repair
 from solver.engine import VerificationEngine
 from parser import parse_iac_file
 
@@ -123,3 +123,34 @@ def test_cli_gcp_safe_impersonation_matches_engine():
     cli_esc = [r for r in data["results"] if r.get("pattern") == "PRIVILEGE_ESCALATION_REACHABILITY"]
     assert len(cli_esc) == 1
     assert cli_esc[0]["status"] == "UNSAT"
+
+
+def test_cli_repair_privilege_escalation_gap_fixture():
+    """Verify CLI repair on checkov-tfsec-gap main.tf successfully remediates privilege escalation path."""
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    target_file = os.path.join(repo_root, "examples", "checkov-tfsec-gap", "main.tf")
+    assert os.path.exists(target_file)
+
+    # 1. Test using legacy alias pattern PRIVILEGE_ESCALATION_PATH
+    json_buf = io.StringIO()
+    with patch("sys.stdout", json_buf):
+        exit_code = run_repair(target_file, "aws_iam_role.jump_role", "PRIVILEGE_ESCALATION_PATH", json_output=True)
+    assert exit_code == 0
+    raw1 = json_buf.getvalue()
+    json_str1 = raw1[raw1.find("{") :]
+    data = json.loads(json_str1)
+    assert data["status"] == "REMEDIATED_MINIMAL"
+    assert data["reverified_status"] == "UNSAT"
+    assert len(data["deleted_rules"]) == 1
+    assert data["deleted_rules"][0]["resource_address"] == "aws_iam_role.jump_role"
+
+    # 2. Test using standard pattern PRIVILEGE_ESCALATION_REACHABILITY
+    json_buf2 = io.StringIO()
+    with patch("sys.stdout", json_buf2):
+        exit_code2 = run_repair(target_file, "aws_iam_role.jump_role", "PRIVILEGE_ESCALATION_REACHABILITY", json_output=True)
+    assert exit_code2 == 0
+    raw2 = json_buf2.getvalue()
+    json_str2 = raw2[raw2.find("{") :]
+    data2 = json.loads(json_str2)
+    assert data2["status"] == "REMEDIATED_MINIMAL"
+    assert data2["reverified_status"] == "UNSAT"

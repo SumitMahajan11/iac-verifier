@@ -43,3 +43,27 @@ Difference between Python API and CLI:
   Because cli/main.py passes the string 'PRIVILEGE_ESCALATION_PATH' without mapping it to 'PRIVILEGE_ESCALATION_REACHABILITY',
   solver/repair.py hits line 201 ('Unknown verification pattern') and returns UNREMEDIABLE.
   The underlying SMT repair algorithm in solver/repair.py functions correctly and generates a valid minimal patch.
+
+================================================================================
+4. RE-RUN POST-FIX CLI REPAIR INVOCATION
+Command: python -m cli.main repair examples/checkov-tfsec-gap/main.tf --resource aws_iam_role.jump_role --pattern PRIVILEGE_ESCALATION_PATH
+--------------------------------------------------------------------------------
+Exit Code: 0
+Output:
+[Tier A Merge] Merged aws_iam_role_policy.jump_policy into aws_iam_role.jump_role via structural reference aws_iam_role.jump_role.id
+[Tier A Merge] Merged aws_iam_role_policy.target_policy into aws_iam_role.target_role via structural reference aws_iam_role.target_role.id
+=== Auto-Repair Report ===
+Resource: aws_iam_role.jump_role
+Pattern:  PRIVILEGE_ESCALATION_REACHABILITY
+Status:   REMEDIATED_MINIMAL
+Message:  Successfully remediated 'aws_iam_role.jump_role' via minimal deletion of 1 rule(s).
+Deleted Rules (1):
+  - [aws_iam_role.jump_role] Index 0: IamPolicyStatement
+
+=== Unified Diff Patch (Human-in-the-Loop Review) ===
+--- a/main.tf
++++ b/main.tf
+@@ -1,3 +1,2 @@
+ resource "aws_iam_role" "jump_role" {
+-  # [0] IamPolicyStatement: IamPolicyStatement(effect='Allow', actions=['sts:AssumeRole'], resources=[], principal={'AWS': 'arn:aws:iam::111122223333:root'}, not_actions=[], not_resources=[])
+ }

@@ -162,6 +162,9 @@ def run_verify(target_path: str, json_output: bool = False, export_certificate_p
 
 def run_repair(target_path: str, resource_address: str, pattern: str, json_output: bool = False) -> int:
     """Runs auto-repair on specified resource address and vulnerability pattern."""
+    if pattern == "PRIVILEGE_ESCALATION_PATH":
+        pattern = "PRIVILEGE_ESCALATION_REACHABILITY"
+
     if not os.path.exists(target_path):
         print(f"Error: Target path '{target_path}' does not exist.", file=sys.stderr)
         return 2
@@ -219,7 +222,7 @@ def main():
     repair_parser = subparsers.add_parser("repair", help="Run auto-repair on a target vulnerable resource")
     repair_parser.add_argument("path", help="Path to .tf file or directory")
     repair_parser.add_argument("--resource", required=True, help="Target resource address (e.g. aws_security_group.sg_open_ssh)")
-    repair_parser.add_argument("--pattern", required=True, choices=["SG_OVER_EXPOSURE", "IAM_WILDCARD_ALLOW", "PRIVILEGE_ESCALATION_PATH"], help="Vulnerability pattern")
+    repair_parser.add_argument("--pattern", required=True, choices=["SG_OVER_EXPOSURE", "IAM_WILDCARD_ALLOW", "PRIVILEGE_ESCALATION_PATH", "PRIVILEGE_ESCALATION_REACHABILITY"], help="Vulnerability pattern")
     repair_parser.add_argument("--json", action="store_true", help="Output repair report in JSON")
 
     args = parser.parse_args()
