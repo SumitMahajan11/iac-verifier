@@ -1,0 +1,11 @@
+Tool: iac-verifier
+Version: 1.0.0 (commit: 6ed26e4, Z3 solver: 5.1.0)
+Command: python -m cli.main verify main.tf
+================================================================================
+[Tier A Merge] Merged aws_iam_role_policy.jump_policy into aws_iam_role.jump_role via structural reference aws_iam_role.jump_role.id
+[Tier A Merge] Merged aws_iam_role_policy.target_policy into aws_iam_role.target_role via structural reference aws_iam_role.target_role.id
+=== Verification Report: main.tf ===
+[SAT] aws_iam_role.jump_role: IAM resource 'aws_iam_role.jump_role' grants wildcard permissions
+[SAT] aws_iam_role.target_role: IAM resource 'aws_iam_role.target_role' grants wildcard permissions
+[SAT] aws_iam_role.target_role: Privilege escalation path found from 'account:111122223333' to 'aws_iam_role.target_role' in 2 hop(s)
+Not modeled: none

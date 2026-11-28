@@ -1,0 +1,302 @@
+Tool: Checkov
+Version: 3.3.16
+Command: checkov -f main.tf --framework terraform
+================================================================================
+
+
+       _               _
+   ___| |__   ___  ___| | _______   __
+  / __| '_ \ / _ \/ __| |/ / _ \ \ / /
+ | (__| | | |  __/ (__|   < (_) \ V /
+  \___|_| |_|\___|\___|_|\_\___/ \_/
+
+By Prisma Cloud | version: 3.3.16 
+Update available 3.3.16 -> 3.4.11
+Run pip3 install -U checkov to update 
+
+
+terraform scan results:
+
+Passed checks: 18, Failed checks: 10, Skipped checks: 0
+
+Check: CKV_AWS_393: "Ensure AWS GitHub Actions OIDC authorization policies only allow safe claims and claim order on IAM role"
+	PASSED for resource: aws_iam_role.jump_role
+	File: \main.tf:1-16
+Check: CKV_AWS_274: "Disallow IAM roles, users, and groups from using the AWS AdministratorAccess policy"
+	PASSED for resource: aws_iam_role.jump_role
+	File: \main.tf:1-16
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-274
+[0mCheck: CKV_AWS_60: "Ensure IAM role allows only specific services or principals to assume it"
+	PASSED for resource: aws_iam_role.jump_role
+	File: \main.tf:1-16
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-44
+[0mCheck: CKV_AWS_62: "Ensure IAM policies that allow full "*-*" administrative privileges are not created"
+	PASSED for resource: aws_iam_role_policy.jump_policy
+	File: \main.tf:18-32
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-45
+[0mCheck: CKV_AWS_287: "Ensure IAM policies does not allow credentials exposure"
+	PASSED for resource: aws_iam_role_policy.jump_policy
+	File: \main.tf:18-32
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-287
+[0mCheck: CKV_AWS_288: "Ensure IAM policies does not allow data exfiltration"
+	PASSED for resource: aws_iam_role_policy.jump_policy
+	File: \main.tf:18-32
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-288
+[0mCheck: CKV_AWS_289: "Ensure IAM policies does not allow permissions management / resource exposure without constraints"
+	PASSED for resource: aws_iam_role_policy.jump_policy
+	File: \main.tf:18-32
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-289
+[0mCheck: CKV_AWS_286: "Ensure IAM policies does not allow privilege escalation"
+	PASSED for resource: aws_iam_role_policy.jump_policy
+	File: \main.tf:18-32
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-286
+[0mCheck: CKV_AWS_63: "Ensure no IAM policies documents allow "*" as a statement's actions"
+	PASSED for resource: aws_iam_role_policy.jump_policy
+	File: \main.tf:18-32
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-48
+[0mCheck: CKV_AWS_355: "Ensure no IAM policies documents allow "*" as a statement's resource for restrictable actions"
+	PASSED for resource: aws_iam_role_policy.jump_policy
+	File: \main.tf:18-32
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-355
+[0mCheck: CKV_AWS_290: "Ensure IAM policies does not allow write access without constraints"
+	PASSED for resource: aws_iam_role_policy.jump_policy
+	File: \main.tf:18-32
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-290
+[0mCheck: CKV_AWS_393: "Ensure AWS GitHub Actions OIDC authorization policies only allow safe claims and claim order on IAM role"
+	PASSED for resource: aws_iam_role.target_role
+	File: \main.tf:34-49
+Check: CKV_AWS_274: "Disallow IAM roles, users, and groups from using the AWS AdministratorAccess policy"
+	PASSED for resource: aws_iam_role.target_role
+	File: \main.tf:34-49
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-274
+[0mCheck: CKV_AWS_61: "Ensure AWS IAM policy does not allow assume role permission across all services"
+	PASSED for resource: aws_iam_role.target_role
+	File: \main.tf:34-49
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-45
+[0mCheck: CKV_AWS_60: "Ensure IAM role allows only specific services or principals to assume it"
+	PASSED for resource: aws_iam_role.target_role
+	File: \main.tf:34-49
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-44
+[0mCheck: CKV2_AWS_56: "Ensure AWS Managed IAMFullAccess IAM policy is not used."
+	PASSED for resource: aws_iam_role.jump_role
+	File: \main.tf:1-16
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-56
+[0mCheck: CKV2_AWS_56: "Ensure AWS Managed IAMFullAccess IAM policy is not used."
+	PASSED for resource: aws_iam_role.target_role
+	File: \main.tf:34-49
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-56
+[0mCheck: CKV2_AWS_40: "Ensure AWS IAM policy does not allow full IAM privileges"
+	PASSED for resource: aws_iam_role_policy.jump_policy
+	File: \main.tf:18-32
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-40
+[0mCheck: CKV_AWS_61: "Ensure AWS IAM policy does not allow assume role permission across all services"
+	FAILED for resource: aws_iam_role.jump_role
+	File: \main.tf:1-16
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-45
+[0m
+		[37m1  | [33mresource "aws_iam_role" "jump_role" {
+		[37m2  | [33m  name = "jump_role"
+		[37m3  | [33m
+		[37m4  | [33m  assume_role_policy = jsonencode({
+		[37m5  | [33m    Version = "2012-10-17"
+		[37m6  | [33m    Statement = [
+		[37m7  | [33m      {
+		[37m8  | [33m        Effect = "Allow"
+		[37m9  | [33m        Principal = {
+		[37m10 | [33m          AWS = "arn:aws:iam::111122223333:root"
+		[37m11 | [33m        }
+		[37m12 | [33m        Action = "sts:AssumeRole"
+		[37m13 | [33m      }
+		[37m14 | [33m    ]
+		[37m15 | [33m  })
+		[37m16 | [33m}
+
+Check: CKV_AWS_62: "Ensure IAM policies that allow full "*-*" administrative privileges are not created"
+	FAILED for resource: aws_iam_role_policy.target_policy
+	File: \main.tf:51-65
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-iam-45
+[0m
+		[37m51 | [33mresource "aws_iam_role_policy" "target_policy" {
+		[37m52 | [33m  name = "target_policy"
+		[37m53 | [33m  role = aws_iam_role.target_role.id
+		[37m54 | [33m
+		[37m55 | [33m  policy = jsonencode({
+		[37m56 | [33m    Version = "2012-10-17"
+		[37m57 | [33m    Statement = [
+		[37m58 | [33m      {
+		[37m59 | [33m        Effect = "Allow"
+		[37m60 | [33m        Action = "*"
+		[37m61 | [33m        Resource = "*"
+		[37m62 | [33m      }
+		[37m63 | [33m    ]
+		[37m64 | [33m  })
+		[37m65 | [33m}
+
+Check: CKV_AWS_287: "Ensure IAM policies does not allow credentials exposure"
+	FAILED for resource: aws_iam_role_policy.target_policy
+	File: \main.tf:51-65
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-287
+[0m
+		[37m51 | [33mresource "aws_iam_role_policy" "target_policy" {
+		[37m52 | [33m  name = "target_policy"
+		[37m53 | [33m  role = aws_iam_role.target_role.id
+		[37m54 | [33m
+		[37m55 | [33m  policy = jsonencode({
+		[37m56 | [33m    Version = "2012-10-17"
+		[37m57 | [33m    Statement = [
+		[37m58 | [33m      {
+		[37m59 | [33m        Effect = "Allow"
+		[37m60 | [33m        Action = "*"
+		[37m61 | [33m        Resource = "*"
+		[37m62 | [33m      }
+		[37m63 | [33m    ]
+		[37m64 | [33m  })
+		[37m65 | [33m}
+
+Check: CKV_AWS_288: "Ensure IAM policies does not allow data exfiltration"
+	FAILED for resource: aws_iam_role_policy.target_policy
+	File: \main.tf:51-65
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-288
+[0m
+		[37m51 | [33mresource "aws_iam_role_policy" "target_policy" {
+		[37m52 | [33m  name = "target_policy"
+		[37m53 | [33m  role = aws_iam_role.target_role.id
+		[37m54 | [33m
+		[37m55 | [33m  policy = jsonencode({
+		[37m56 | [33m    Version = "2012-10-17"
+		[37m57 | [33m    Statement = [
+		[37m58 | [33m      {
+		[37m59 | [33m        Effect = "Allow"
+		[37m60 | [33m        Action = "*"
+		[37m61 | [33m        Resource = "*"
+		[37m62 | [33m      }
+		[37m63 | [33m    ]
+		[37m64 | [33m  })
+		[37m65 | [33m}
+
+Check: CKV_AWS_289: "Ensure IAM policies does not allow permissions management / resource exposure without constraints"
+	FAILED for resource: aws_iam_role_policy.target_policy
+	File: \main.tf:51-65
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-289
+[0m
+		[37m51 | [33mresource "aws_iam_role_policy" "target_policy" {
+		[37m52 | [33m  name = "target_policy"
+		[37m53 | [33m  role = aws_iam_role.target_role.id
+		[37m54 | [33m
+		[37m55 | [33m  policy = jsonencode({
+		[37m56 | [33m    Version = "2012-10-17"
+		[37m57 | [33m    Statement = [
+		[37m58 | [33m      {
+		[37m59 | [33m        Effect = "Allow"
+		[37m60 | [33m        Action = "*"
+		[37m61 | [33m        Resource = "*"
+		[37m62 | [33m      }
+		[37m63 | [33m    ]
+		[37m64 | [33m  })
+		[37m65 | [33m}
+
+Check: CKV_AWS_286: "Ensure IAM policies does not allow privilege escalation"
+	FAILED for resource: aws_iam_role_policy.target_policy
+	File: \main.tf:51-65
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-286
+[0m
+		[37m51 | [33mresource "aws_iam_role_policy" "target_policy" {
+		[37m52 | [33m  name = "target_policy"
+		[37m53 | [33m  role = aws_iam_role.target_role.id
+		[37m54 | [33m
+		[37m55 | [33m  policy = jsonencode({
+		[37m56 | [33m    Version = "2012-10-17"
+		[37m57 | [33m    Statement = [
+		[37m58 | [33m      {
+		[37m59 | [33m        Effect = "Allow"
+		[37m60 | [33m        Action = "*"
+		[37m61 | [33m        Resource = "*"
+		[37m62 | [33m      }
+		[37m63 | [33m    ]
+		[37m64 | [33m  })
+		[37m65 | [33m}
+
+Check: CKV_AWS_63: "Ensure no IAM policies documents allow "*" as a statement's actions"
+	FAILED for resource: aws_iam_role_policy.target_policy
+	File: \main.tf:51-65
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/iam-48
+[0m
+		[37m51 | [33mresource "aws_iam_role_policy" "target_policy" {
+		[37m52 | [33m  name = "target_policy"
+		[37m53 | [33m  role = aws_iam_role.target_role.id
+		[37m54 | [33m
+		[37m55 | [33m  policy = jsonencode({
+		[37m56 | [33m    Version = "2012-10-17"
+		[37m57 | [33m    Statement = [
+		[37m58 | [33m      {
+		[37m59 | [33m        Effect = "Allow"
+		[37m60 | [33m        Action = "*"
+		[37m61 | [33m        Resource = "*"
+		[37m62 | [33m      }
+		[37m63 | [33m    ]
+		[37m64 | [33m  })
+		[37m65 | [33m}
+
+Check: CKV_AWS_355: "Ensure no IAM policies documents allow "*" as a statement's resource for restrictable actions"
+	FAILED for resource: aws_iam_role_policy.target_policy
+	File: \main.tf:51-65
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-355
+[0m
+		[37m51 | [33mresource "aws_iam_role_policy" "target_policy" {
+		[37m52 | [33m  name = "target_policy"
+		[37m53 | [33m  role = aws_iam_role.target_role.id
+		[37m54 | [33m
+		[37m55 | [33m  policy = jsonencode({
+		[37m56 | [33m    Version = "2012-10-17"
+		[37m57 | [33m    Statement = [
+		[37m58 | [33m      {
+		[37m59 | [33m        Effect = "Allow"
+		[37m60 | [33m        Action = "*"
+		[37m61 | [33m        Resource = "*"
+		[37m62 | [33m      }
+		[37m63 | [33m    ]
+		[37m64 | [33m  })
+		[37m65 | [33m}
+
+Check: CKV_AWS_290: "Ensure IAM policies does not allow write access without constraints"
+	FAILED for resource: aws_iam_role_policy.target_policy
+	File: \main.tf:51-65
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-290
+[0m
+		[37m51 | [33mresource "aws_iam_role_policy" "target_policy" {
+		[37m52 | [33m  name = "target_policy"
+		[37m53 | [33m  role = aws_iam_role.target_role.id
+		[37m54 | [33m
+		[37m55 | [33m  policy = jsonencode({
+		[37m56 | [33m    Version = "2012-10-17"
+		[37m57 | [33m    Statement = [
+		[37m58 | [33m      {
+		[37m59 | [33m        Effect = "Allow"
+		[37m60 | [33m        Action = "*"
+		[37m61 | [33m        Resource = "*"
+		[37m62 | [33m      }
+		[37m63 | [33m    ]
+		[37m64 | [33m  })
+		[37m65 | [33m}
+
+Check: CKV2_AWS_40: "Ensure AWS IAM policy does not allow full IAM privileges"
+	FAILED for resource: aws_iam_role_policy.target_policy
+	File: \main.tf:51-65
+	Guide: [1mhttps://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-iam-policies/bc-aws-2-40
+[0m
+		[37m51 | [33mresource "aws_iam_role_policy" "target_policy" {
+		[37m52 | [33m  name = "target_policy"
+		[37m53 | [33m  role = aws_iam_role.target_role.id
+		[37m54 | [33m
+		[37m55 | [33m  policy = jsonencode({
+		[37m56 | [33m    Version = "2012-10-17"
+		[37m57 | [33m    Statement = [
+		[37m58 | [33m      {
+		[37m59 | [33m        Effect = "Allow"
+		[37m60 | [33m        Action = "*"
+		[37m61 | [33m        Resource = "*"
+		[37m62 | [33m      }
+		[37m63 | [33m    ]
+		[37m64 | [33m  })
+		[37m65 | [33m}
+

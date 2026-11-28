@@ -15,6 +15,21 @@ Static IaC verifier using Z3 for SMT-based reachability proofs on Terraform and 
 * **Azure**: Checked against third-party repositories (3 cases from TerraGoat: `networking.tf`, `roles.tf`, `policies.tf`) plus 32 author-written synthetic cases.
 * **GCP**: Hand-authored regression corpus (27 cases) + one real repo (TerraGoat: 11 resources: 1 flagged, 1 modeled but missed before fix, 9 not modeled).
 
+---
+
+## Provider Coverage
+
+| Capability | AWS | Azure | GCP |
+| :--- | :--- | :--- | :--- |
+| **Reachability Analysis** | **Supported** (BitVector SMT on Security Groups via `sg_encoder.py`; BMC SMT path reachability over IAM trust graph via `reachability_encoder.py`) | **Supported** (BitVector SMT on NSG rules with RFC1918 scoping via `azure_nsg_encoder.py`; RBAC scope hierarchy reachability via `azure_trust_graph.py`) | **Supported** (32-bit BitVector SMT on Compute Firewall rules via `gcp_firewall_encoder.py`; Service Account token impersonation chains via `gcp_trust_graph.py`) |
+| **Privilege-Escalation Detection** | **Supported** (Bounded model checking over dual-policy IAM trust graph detecting multi-hop `sts:AssumeRole` paths) | **Supported** (Azure RBAC role assignments, definitions, and scope inheritance: Management Group → Subscription → Resource Group) | **Supported** (Service Account TokenCreator 2/3-hop impersonation chains & GKE Workload Identity federation with cycle detection) |
+| **Auto-Repair** | **Supported** (Subset-minimal AST deletion repair for Security Groups and IAM wildcard/privilege escalation) | **Partial** (Supported for `azurerm_network_security_group` NSG rules; unsupported for ARM JSON, Governance Policies, or RBAC) | **Not supported** (No repair engine implemented for GCP Firewall rules or GCP IAM in `solver/repair.py`) |
+| **K8s Admission Webhook** | **Supported** (Validating admission webhook intercepts ConfigMaps with AWS Terraform HCL; fail-closed timeout) | **Partial** (Supported for Terraform HCL with `azurerm` resources; unsupported for native ARM JSON templates in `cli/webhook.py`) | **Supported** (Supported for Terraform HCL with GCP Compute Firewall and IAM resources in ConfigMaps) |
+
+*Note: The K8s admission webhook validates Terraform IaC configurations embedded in Kubernetes ConfigMaps. Machine-readable matrix is exported at [`docs/provider-coverage.json`](docs/provider-coverage.json). Reproducible benchmark comparing `iac-verifier` against Checkov and TFSec on multi-hop privilege escalation is available at [`examples/checkov-tfsec-gap/`](examples/checkov-tfsec-gap/).*
+
+---
+
 ### Core Architecture
 
 1. **Parser & Graph Engine (`parser/`)**:

@@ -1,0 +1,45 @@
+Tool: iac-verifier (AutoRepairEngine)
+Target: examples/checkov-tfsec-gap/main.tf
+================================================================================
+1. PYTHON API AUTO-REPAIR RUN (solver.repair.AutoRepairEngine)
+Pattern: PRIVILEGE_ESCALATION_REACHABILITY
+Target Resource: aws_iam_role.jump_role
+--------------------------------------------------------------------------------
+Status: REMEDIATED_MINIMAL
+Message: Successfully remediated 'aws_iam_role.jump_role' via minimal deletion of 1 rule(s).
+Reverified Status: UNSAT
+Deleted Rules Count: 1
+  - Resource: aws_iam_role.jump_role, Statement Index: 0, Rule Type: IamPolicyStatement
+
+Unified Diff Patch:
+--- a/main.tf
++++ b/main.tf
+@@ -1,3 +1,2 @@
+ resource "aws_iam_role" "jump_role" {
+-  # [0] IamPolicyStatement: IamPolicyStatement(effect='Allow', actions=['sts:AssumeRole'], resources=[], principal={'AWS': 'arn:aws:iam::111122223333:root'}, not_actions=[], not_resources=[])
+ }
+
+================================================================================
+2. CLI REPAIR INVOCATION
+Command: python -m cli.main repair examples/checkov-tfsec-gap/main.tf --resource aws_iam_role.jump_role --pattern PRIVILEGE_ESCALATION_PATH
+--------------------------------------------------------------------------------
+Exit Code: 1
+Output:
+[Tier A Merge] Merged aws_iam_role_policy.jump_policy into aws_iam_role.jump_role via structural reference aws_iam_role.jump_role.id
+[Tier A Merge] Merged aws_iam_role_policy.target_policy into aws_iam_role.target_role via structural reference aws_iam_role.target_role.id
+=== Auto-Repair Report ===
+Resource: aws_iam_role.jump_role
+Pattern:  PRIVILEGE_ESCALATION_PATH
+Status:   UNREMEDIABLE
+Message:  Unknown verification pattern 'PRIVILEGE_ESCALATION_PATH'
+
+================================================================================
+3. FINDINGS & ROOT CAUSE ANALYSIS
+--------------------------------------------------------------------------------
+Difference between Python API and CLI:
+- Python API: AutoRepairEngine.repair_resource() directly accepts pattern 'PRIVILEGE_ESCALATION_REACHABILITY'.
+  Result: REMEDIATED_MINIMAL, reverified UNSAT. Statement 0 (assume-role) deleted, eliminating the path.
+- CLI (cli/main.py): Line 222 defines argparse choices as ['SG_OVER_EXPOSURE', 'IAM_WILDCARD_ALLOW', 'PRIVILEGE_ESCALATION_PATH'].
+  Because cli/main.py passes the string 'PRIVILEGE_ESCALATION_PATH' without mapping it to 'PRIVILEGE_ESCALATION_REACHABILITY',
+  solver/repair.py hits line 201 ('Unknown verification pattern') and returns UNREMEDIABLE.
+  The underlying SMT repair algorithm in solver/repair.py functions correctly and generates a valid minimal patch.
